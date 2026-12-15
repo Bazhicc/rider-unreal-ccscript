@@ -8,7 +8,7 @@
             "runtimeExecutable": "${execPath}",
             "args": [
                 "--extensionDevelopmentPath=${workspaceRoot}",
-                //"--enable-proposed-api", "Bazhicc.cscript"
+                //"--enable-proposed-api", "Bazhicc.ccscript"
             ],
             "outFiles": ["${workspaceRoot}/extension/dist/**/*.js"],
         },

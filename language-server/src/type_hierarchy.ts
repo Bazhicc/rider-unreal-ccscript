@@ -1,22 +1,22 @@
 import * as typedb from './database';
-import * as scriptfiles from './cscript_parser';
+import * as scriptfiles from './ccscript_parser';
 
 import {
     Position, TypeHierarchyItem, SymbolKind,
     Range,
 } from 'vscode-languageserver/node';
 
-export function PrepareTypeHierarchy(asmodule : scriptfiles.CScriptModule, position : Position) : TypeHierarchyItem[]
+export function PrepareTypeHierarchy(scriptModule : scriptfiles.CCScriptModule, position : Position) : TypeHierarchyItem[]
 {
-    let findSymbol = asmodule.getSymbolAtOrBefore(asmodule.getOffset(position));
+    let findSymbol = scriptModule.getSymbolAtOrBefore(scriptModule.getOffset(position));
     if (!findSymbol)
         return null;
 
     let dbtype : typedb.DBType = null;
     switch (findSymbol.type)
     {
-        case scriptfiles.CScriptSymbolType.Typename:
-        case scriptfiles.CScriptSymbolType.Namespace:
+        case scriptfiles.CCScriptSymbolType.Typename:
+        case scriptfiles.CCScriptSymbolType.Namespace:
         {
             dbtype = typedb.GetTypeByName(findSymbol.symbol_name);
         }
@@ -57,12 +57,12 @@ function GetTypeHierarchyItem(dbtype : typedb.DBType) : TypeHierarchyItem
 
     if (dbtype.declaredModule)
     {
-        let asmodule = scriptfiles.GetModule(dbtype.declaredModule);
-        if (asmodule)
+        let scriptModule = scriptfiles.GetModule(dbtype.declaredModule);
+        if (scriptModule)
         {
-            uri = asmodule.displayUri;
-            range = asmodule.getRange(dbtype.moduleScopeStart, dbtype.moduleScopeEnd);
-            selectionRange = asmodule.getRange(dbtype.moduleOffset, dbtype.moduleOffsetEnd);
+            uri = scriptModule.displayUri;
+            range = scriptModule.getRange(dbtype.moduleScopeStart, dbtype.moduleScopeEnd);
+            selectionRange = scriptModule.getRange(dbtype.moduleOffset, dbtype.moduleOffsetEnd);
         }
     }
     else

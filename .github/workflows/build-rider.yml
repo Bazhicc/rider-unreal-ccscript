@@ -1,4 +1,4 @@
-name: Build CScript Rider Plugin
+name: Build CCScript for Rider and VS Code
 
 on:
   push:
@@ -18,13 +18,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Validate release tag
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/ccscript-v')
         shell: bash
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
           version="$(sed -n 's/^pluginVersion=//p' gradle.properties | tr -d '\r')"
-          if [[ "$RELEASE_TAG" != "v$version" ]]; then
+          if [[ "$RELEASE_TAG" != "ccscript-v$version" ]]; then
             echo "::error::Release tag $RELEASE_TAG must match pluginVersion=$version"
             exit 1
           fi
@@ -53,6 +53,9 @@ jobs:
       - name: Verify Rider binary compatibility
         if: runner.os == 'Linux'
         run: bash gradlew verifyPlugin --console=plain
+      - name: Package VS Code extension
+        if: runner.os == 'Windows'
+        run: npm run package:vsix
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -63,13 +66,15 @@ jobs:
             build/color-audit/final-editor.png
       - uses: actions/upload-artifact@v4
         with:
-          name: CScript-Rider-${{ matrix.os }}
-          path: build/distributions/*.zip
+          name: CCScript-${{ matrix.os }}
+          path: |
+            build/distributions/CCScript-*.zip
+            build/distributions/CCScript-*.vsix
           if-no-files-found: error
 
   release:
     name: Publish GitHub Release
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/ccscript-v')
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -78,21 +83,22 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: CScript-Rider-windows-latest
+          name: CCScript-windows-latest
           path: release
-      - name: Publish plugin ZIP
+      - name: Publish Rider ZIP and VS Code VSIX
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
           version="$(sed -n 's/^pluginVersion=//p' gradle.properties | tr -d '\r')"
-          asset="release/CScript-$version.zip"
-          test -f "$asset"
-          args=(--verify-tag --latest --title "CScript $version")
-          notes="docs/releases/$version.md"
+          asset="release/CCScript-$version.zip"
+          vsix="release/CCScript-$version.vsix"
+          test -f "$asset" && test -f "$vsix"
+          args=(--verify-tag --latest --title "CCScript $version")
+          notes="docs/releases/ccscript-$version.md"
           if [[ -f "$notes" ]]; then
             args+=(--notes-file "$notes")
           else
             args+=(--generate-notes)
           fi
-          gh release create "$RELEASE_TAG" "$asset" "${args[@]}"
+          gh release create "$RELEASE_TAG" "$asset" "$vsix" "${args[@]}"

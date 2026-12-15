@@ -7,6 +7,33 @@ const { tmpdir } = require('node:os');
 const { join, resolve } = require('node:path');
 const { pathToFileURL, fileURLToPath } = require('node:url');
 
+function loadShared(name) {
+    const source = require('node:fs').readFileSync(resolve(__dirname, '../../shared', name + '.ts'), 'utf8');
+    const compiled = require('esbuild').transformSync(source, { loader: 'ts', format: 'cjs' }).code;
+    const mod = new (require('node:module'))(__filename);
+    mod._compile(compiled, __filename);
+    return mod.exports;
+}
+
+test('UE module and stack paths preserve ownership, exact suffixes and Unicode', () => {
+    const { moduleName, sourcePath } = loadShared('scripts');
+    const { writeString } = loadShared('unreal-string');
+    const directory = resolve(__dirname, 'fixtures');
+    const roots = [{ directory, prefix: 'Plugin.Tools.' }];
+    const file = join(directory, 'NativeNavigation.ccs');
+    assert.equal(moduleName(roots, file), 'Plugin.Tools.NativeNavigation');
+    assert.equal(moduleName(roots, join(directory, 'Game.ccs.data', 'Foo.ccs')), 'Plugin.Tools.Game.ccs.data.Foo');
+    assert.equal(moduleName(roots, join(directory + '2', 'Foo.ccs')), undefined);
+    assert.equal(sourcePath(roots, '', 'Plugin.Tools.NativeNavigation'), file);
+    assert.equal(sourcePath(roots, '', 'Plugin.Other.NativeNavigation'), '');
+    for (const filename of [file, 'F:/Script 中文/Game # 1.ccs', 'Plugin.示例.测试']) {
+        const payload = writeString(filename);
+        const count = payload.readInt32LE();
+        assert.equal(Math.abs(count), filename.length + 1);
+        assert.equal(payload.subarray(4).toString(count < 0 ? 'utf16le' : 'ascii'), filename + '\0');
+    }
+});
+
 test('standalone client defaults match VS Code and preserve nested partial updates', () => {
     const { readFileSync } = require('node:fs');
     const { transformSync } = require('esbuild');
@@ -30,7 +57,7 @@ test('standalone client defaults match VS Code and preserve nested partial updat
 });
 
 test('shared grammar preserves positional assignments, ternaries and namespaces', () => {
-    const parser = require('../pegjs/cscript.js');
+    const parser = require('../pegjs/ccscript.js');
     const types = require('../grammar/node_types.js');
     const parse = value => parser.parse(value, { startRule: 'start', endsWithSemicolon: true });
     const ast = parse('return Target(Value = 7, Flag ? Namespace::Value : 9)');
@@ -42,7 +69,7 @@ test('shared grammar preserves positional assignments, ternaries and namespaces'
 });
 
 test('static functions and ordinary local/mixin identifiers retain names and signatures', () => {
-    const parser = require('../pegjs/cscript.js');
+    const parser = require('../pegjs/ccscript.js');
     const types = require('../grammar/node_types.js');
     for (const [source, name, scoping, result, parameters] of [
         ['static int TestStaticSyntax()', 'TestStaticSyntax', 'static', 'int', 0],
@@ -57,12 +84,17 @@ test('static functions and ordinary local/mixin identifiers retain names and sig
         assert.equal(ast.returntype?.value ?? null, result, source);
         assert.equal(ast.parameters.length, parameters, source);
     }
+    for (const source of ['static int Count = 0', '::Game::Nested::FValue Count']) {
+        const ast = parser.parse(source, { startRule: 'start_global' });
+        assert.equal(ast.type, types.VariableDecl);
+        assert.equal(ast.name.value, 'Count');
+    }
     for (const name of ['local', 'mixin', 'super'])
         assert.equal(parser.parse('int ' + name + ' = 3', { startRule: 'start_global' }).type, types.VariableDecl);
 });
 
 test('standard shifts, bitwise xor and bool comparison retain their operands', () => {
-    const parser = require('../pegjs/cscript.js');
+    const parser = require('../pegjs/ccscript.js');
     const types = require('../grammar/node_types.js');
     const parse = value => parser.parse(value, { startRule: 'start', endsWithSemicolon: true });
     for (const operator of ['>>', '<<', '^', '!=']) {
@@ -78,10 +110,18 @@ test('standard shifts, bitwise xor and bool comparison retain their operands', (
 
 for (const withUnreal of [false, true])
 test(`Rider stdio language features ${withUnreal ? 'with UE diagnostics' : 'without a running UE editor'}`, { timeout: 30000 }, async () => {
-    const folder = mkdtempSync(join(tmpdir(), 'rider-cscript-'));
+    const folder = mkdtempSync(join(tmpdir(), 'rider-ccscript-'));
     const script = join(folder, 'Script 中文 # with spaces');
     mkdirSync(script);
-    const filename = join(script, 'Example.as');
+    const filename = join(script, 'Example.ccs');
+    const plugin = join(folder, 'SidePlugin');
+    const pluginRoot = join(plugin, 'Script');
+    mkdirSync(pluginRoot, {recursive: true});
+    writeFileSync(join(plugin, 'SidePlugin.uplugin'), '{}');
+    const peer = join(pluginRoot, 'Remote.ccs');
+    writeFileSync(peer, 'int OtherValue() { return 7; }');
+    const ignored = ['Old.as', 'Upper.CCS', 'Copy.ccs.v2'].map(name => join(script, name));
+    for (const file of ignored) writeFileSync(file, 'int IgnoredValue() { return 1; }');
     const text = [
         'int DefaultTarget(int First = 1, int Second = 2, int Third = 3)',
         '{ return First + Second + Third; }',
@@ -132,7 +172,7 @@ test(`Rider stdio language features ${withUnreal ? 'with UE diagnostics' : 'with
         '}',
     ].join('\n');
     writeFileSync(filename, text);
-    const remoteFilename = join(script, 'Remote.as');
+    const remoteFilename = join(script, 'Remote.ccs');
     writeFileSync(remoteFilename, 'int RemoteValue() { return 42; }');
     const sockets = new Set();
     const ueRequests = [];
@@ -221,31 +261,31 @@ test(`Rider stdio language features ${withUnreal ? 'with UE diagnostics' : 'with
         const uri = pathToFileURL(script).toString();
         const result = await request('initialize', {
             processId: process.pid, rootUri: uri,
-            workspaceFolders: [{ uri, name: 'Script' }], capabilities: {},
-            initializationOptions: { unrealCScript: { unrealConnectionPort: unrealPort } },
+            workspaceFolders: [{ uri, name: 'Script' }, { uri: pathToFileURL(pluginRoot).href, name: 'SidePlugin' }], capabilities: {},
+            initializationOptions: { unrealCCScript: { unrealConnectionPort: unrealPort } },
         });
         assert.equal(result.capabilities.definitionProvider, true);
-        assert.equal(result.capabilities.experimental.cscriptCppSymbol, true);
+        assert.equal(result.capabilities.experimental.ccscriptCppSymbol, true);
         assert.equal(result.capabilities.foldingRangeProvider, true);
         assert.equal(result.capabilities.selectionRangeProvider, true);
         assert.equal(result.capabilities.completionProvider.resolveProvider, true);
         const expectedSemanticTypes = require('node:fs').readFileSync(resolve(__dirname, '../src/semantic_highlighting.ts'), 'utf8')
-            .match(/export let SemanticTypeList[^]*?\];/)[0].match(/"([a-z_]+)"/g).map(value => `as_${JSON.parse(value)}`);
+            .match(/export let SemanticTypeList[^]*?\];/)[0].match(/"([a-z_]+)"/g).map(value => `ccscript_${JSON.parse(value)}`);
         assert.deepEqual(result.capabilities.semanticTokensProvider.legend.tokenTypes, expectedSemanticTypes);
         if (withUnreal) await Promise.race([connected, new Promise((_, reject) => {
             const timer = setTimeout(() => reject(new Error('Configured Unreal port was not used')), 3000);
             timer.unref();
         })]);
         send({ method: 'initialized', params: {} });
-        const status = await notification(message => message.method === 'cscript/unrealStatus'
+        const status = await notification(message => message.method === 'ccscript/unrealStatus'
             && message.params.state === (withUnreal ? 'loading' : 'disconnected'));
         assert.equal(status.params.host, '127.0.0.1');
         assert.equal(status.params.port, unrealPort);
         send({ method: 'workspace/didChangeConfiguration', params: {
-            settings: { CScript: { inlayHints: { inlayHintsEnabled: false } } },
+            settings: { CCScript: { inlayHints: { inlayHintsEnabled: false } } },
         }});
         send({ method: 'textDocument/didOpen', params: { textDocument: {
-            uri: pathToFileURL(filename).toString(), languageId: 'cscript', version: 1, text,
+            uri: pathToFileURL(filename).toString(), languageId: 'ccscript', version: 1, text,
         }}});
         const document = { uri: pathToFileURL(filename).toString() };
         function assertDocumentUri(uri) {
@@ -260,7 +300,7 @@ test(`Rider stdio language features ${withUnreal ? 'with UE diagnostics' : 'with
         const symbols = await request('textDocument/documentSymbol', { textDocument: document });
         assert.ok(symbols.some(symbol => symbol.name === 'AExampleActor'), JSON.stringify(symbols));
         assert.ok(symbols.some(symbol => symbol.name === 'DefaultNamed()'), JSON.stringify(symbols));
-        const offlineNativeReferences = await request('cscript/nativeReferences', {
+        const offlineNativeReferences = await request('ccscript/nativeReferences', {
             cppName: 'GetActorLocation', names: ['GetActorLocation'],
         });
         assert.ok(offlineNativeReferences.some(ref => ref.text === 'GetActorLocation'),
@@ -301,17 +341,39 @@ test(`Rider stdio language features ${withUnreal ? 'with UE diagnostics' : 'with
                 assertDocumentUri(usage.uri);
             }
         }
+        const rootInfo = await notification(message => message.method === 'ccscript/scriptRoots');
+        assert.ok(rootInfo.params.roots.some(root => root.prefix === 'Plugin.SidePlugin.'));
+        const symbolsOf = uri => request('textDocument/documentSymbol', { textDocument: { uri } });
+        const peerUri = pathToFileURL(peer).href;
+        assert.ok((await symbolsOf(peerUri)).some(symbol => symbol.name.includes('OtherValue')));
+        for (const file of ignored) {
+            const uri = pathToFileURL(file).href;
+            assert.equal(await symbolsOf(uri), null);
+            send({ method: 'textDocument/didOpen', params: { textDocument: {
+                uri, languageId: 'ccscript', version: 1, text: 'int Wrong() { return 1; }'
+            }}});
+            send({ method: 'workspace/didChangeWatchedFiles', params: { changes: [{uri, type: 1}] } });
+            assert.equal(await symbolsOf(uri), null);
+        }
+        const moved = join(pluginRoot, 'Moved.ccs');
+        require('node:fs').renameSync(peer, moved);
+        const movedUri = pathToFileURL(moved).href;
+        send({ method: 'workspace/didChangeWatchedFiles', params: { changes: [
+            {uri: peerUri, type: 3}, {uri: movedUri, type: 1}
+        ] } });
+        assert.equal(await symbolsOf(peerUri), null);
+        assert.ok((await symbolsOf(movedUri)).some(symbol => symbol.name.includes('OtherValue')));
         const crossFile = await request('textDocument/definition', at(20, 'RemoteValue'));
         const remoteTarget = Array.isArray(crossFile) ? crossFile[0] : crossFile;
         assert.ok(remoteTarget, JSON.stringify(crossFile));
         assert.equal(fileURLToPath(remoteTarget.uri).toLowerCase(), remoteFilename.toLowerCase());
-        assert.equal(await request('cscript/cppSymbol', at(12, 'Local')), null);
-        assert.equal(await request('cscript/cppSymbol', at(21, 'Tick')), null);
+        assert.equal(await request('ccscript/cppSymbol', at(12, 'Local')), null);
+        assert.equal(await request('ccscript/cppSymbol', at(21, 'Tick')), null);
         // Native source navigation must also work before any UE database arrives.
-        const offlineText = require('node:fs').readFileSync(resolve(__dirname, 'fixtures/SourceNavigation.as'), 'utf8');
-        const offlineDocument = { uri: pathToFileURL(join(script, 'SourceNavigation.as')).toString() };
+        const offlineText = require('node:fs').readFileSync(resolve(__dirname, 'fixtures/SourceNavigation.ccs'), 'utf8');
+        const offlineDocument = { uri: pathToFileURL(join(script, 'SourceNavigation.ccs')).toString() };
         send({ method: 'textDocument/didOpen', params: { textDocument: {
-            ...offlineDocument, languageId: 'cscript', version: 1, text: offlineText,
+            ...offlineDocument, languageId: 'ccscript', version: 1, text: offlineText,
         }}});
         for (const [snippet, word, owner, kind] of [
             ['class AOfflineActor', 'AActor', 'AActor', 'type'],
@@ -332,7 +394,7 @@ test(`Rider stdio language features ${withUnreal ? 'with UE diagnostics' : 'with
         ]) {
             const lines = offlineText.split('\n');
             const line = lines.findIndex(value => value.includes(snippet));
-            const target = await request('cscript/cppSymbol', { textDocument: offlineDocument,
+            const target = await request('ccscript/cppSymbol', { textDocument: offlineDocument,
                 position: { line, character: lines[line].indexOf(word) + 1 } });
             assert.ok([target, ...(target?.alternatives || [])].some(value => value?.typeName == owner && value.kind == kind),
                 `${snippet}: ${JSON.stringify(target)}`);
@@ -340,7 +402,7 @@ test(`Rider stdio language features ${withUnreal ? 'with UE diagnostics' : 'with
             assert.equal(target.canNavigateViaUnreal, false);
         }
         const unknownLine = offlineText.split('\n').findIndex(line => line.includes('Unknown.GetActorLocation'));
-        assert.equal(await request('cscript/cppSymbol', { textDocument: offlineDocument,
+        assert.equal(await request('ccscript/cppSymbol', { textDocument: offlineDocument,
             position: { line: unknownLine, character: offlineText.split('\n')[unknownLine].indexOf('GetActorLocation') + 1 } }), null,
             'An untyped receiver must not resolve to a same-named member on a different class');
         for (const [snippet, word, typeName, steps] of [
@@ -355,7 +417,7 @@ test(`Rider stdio language features ${withUnreal ? 'with UE diagnostics' : 'with
         ]) {
             const lines = offlineText.split('\n');
             const line = lines.findIndex(value => value.includes(snippet));
-            const target = await request('cscript/cppSymbol', { textDocument: offlineDocument,
+            const target = await request('ccscript/cppSymbol', { textDocument: offlineDocument,
                 position: { line, character: lines[line].indexOf(word) + 1 } });
             assert.deepEqual(target?.receiver, { typeName: typeName.replace(/\s/g, ''), steps }, `${snippet}: ${JSON.stringify(target)}`);
             assert.equal(target.sourceOnly, true);
@@ -388,7 +450,7 @@ test(`Rider stdio language features ${withUnreal ? 'with UE diagnostics' : 'with
         assertDocumentUri(Object.keys(rename.changes)[0]);
         const remoteUri = pathToFileURL(remoteFilename).toString();
         send({ method: 'textDocument/didOpen', params: { textDocument: {
-            uri: remoteUri, languageId: 'cscript', version: 1,
+            uri: remoteUri, languageId: 'ccscript', version: 1,
             text: 'int RemoteValue() { return 42; }',
         }}});
         const remoteReferences = await request('textDocument/references', {
@@ -422,9 +484,9 @@ test(`Rider stdio language features ${withUnreal ? 'with UE diagnostics' : 'with
         for (const [name, type] of [['EColorMode', 'typename_enum'], ['Idle', 'enum_constant'], ['Field', 'struct_member_variable']]) {
             const matches = colored.filter(token => token.text === name);
             assert.ok(matches.length >= 2, JSON.stringify(matches));
-            assert.ok(matches.every(token => token.type === `as_${type}`), JSON.stringify(matches));
+            assert.ok(matches.every(token => token.type === `ccscript_${type}`), JSON.stringify(matches));
         }
-        const overloaded = colored.filter(token => token.type === 'as_overloaded_operator');
+        const overloaded = colored.filter(token => token.type === 'ccscript_overloaded_operator');
         assert.equal(overloaded.length, 1, JSON.stringify(overloaded));
         assert.equal(overloaded[0].text, '+');
         assert.equal(overloaded[0].column, text.split('\n')[overloaded[0].line].indexOf('+ Right'));
@@ -478,7 +540,7 @@ test(`Rider stdio language features ${withUnreal ? 'with UE diagnostics' : 'with
             socket.write(Buffer.concat([int(dbBody.length), Buffer.from([2]), dbBody]));
             socket.write(Buffer.from([0, 0, 0, 0, 26]));
         }
-        await notification(message => message.method === 'cscript/unrealStatus' && message.params.state === 'ready');
+        await notification(message => message.method === 'ccscript/unrealStatus' && message.params.state === 'ready');
         // A partial or stale UE database must not disable indexed source navigation.
         for (const [snippet, word, owner] of [
             ['FString StringValue', 'FString', 'FString'],
@@ -487,7 +549,7 @@ test(`Rider stdio language features ${withUnreal ? 'with UE diagnostics' : 'with
         ]) {
             const lines = offlineText.split('\n');
             const line = lines.findIndex(value => value.includes(snippet));
-            const target = await request('cscript/cppSymbol', { textDocument: offlineDocument,
+            const target = await request('ccscript/cppSymbol', { textDocument: offlineDocument,
                 position: { line, character: lines[line].indexOf(word) + 1 } });
             assert.equal(target?.typeName, owner, `${snippet} after partial UE database: ${JSON.stringify(target)}`);
             assert.equal(target.sourceOnly, true);
@@ -503,7 +565,7 @@ test(`Rider stdio language features ${withUnreal ? 'with UE diagnostics' : 'with
             [28, 'ActorHiddenInGame', 'AActor', 'property', 'ActorHiddenInGame', true],
             [29, 'ETeleportType', 'ETeleportType', 'enum', 'ETeleportType', false],
         ]) {
-            const target = await request('cscript/cppSymbol', at(line, name));
+            const target = await request('ccscript/cppSymbol', at(line, name));
             if (kind === 'function') assert.ok(Array.isArray(target.parameterTypes), 'Carry the resolved native overload signature');
             const { parameterTypes, ...identity } = target;
             assert.deepEqual(identity, {
@@ -527,8 +589,8 @@ test(`Rider stdio language features ${withUnreal ? 'with UE diagnostics' : 'with
         // A category matrix, not a whitelist of individual engine functions. This
         // includes the user's three examples and symbols introduced after startup.
         const { readFileSync } = require('node:fs');
-        const nativeText = readFileSync(resolve(__dirname, 'fixtures/NativeNavigation.as'), 'utf8');
-        const nativeFilename = join(script, 'NativeNavigation.as');
+        const nativeText = readFileSync(resolve(__dirname, 'fixtures/NativeNavigation.ccs'), 'utf8');
+        const nativeFilename = join(script, 'NativeNavigation.ccs');
         writeFileSync(nativeFilename, nativeText);
         const nativeDocument = { uri: pathToFileURL(nativeFilename).toString() };
         const nativeLines = nativeText.split('\n');
@@ -548,12 +610,12 @@ test(`Rider stdio language features ${withUnreal ? 'with UE diagnostics' : 'with
                 socket.write(Buffer.concat([int(body.length), Buffer.from([2]), body]));
                 socket.write(Buffer.from([0, 0, 0, 0, 26]));
             }
-            await notification(message => !prior.has(message) && message.method === 'cscript/unrealStatus' && message.params.state === 'ready');
+            await notification(message => !prior.has(message) && message.method === 'ccscript/unrealStatus' && message.params.state === 'ready');
         }
         const nativeTypes = JSON.parse(readFileSync(resolve(__dirname, 'fixtures/native-types.json')));
         await deliverTypes(nativeTypes);
         send({ method: 'textDocument/didOpen', params: { textDocument: { ...nativeDocument,
-            languageId: 'cscript', version: 1, text: nativeText } } });
+            languageId: 'ccscript', version: 1, text: nativeText } } });
         for (const [snippet, word, owner, kind, occurrence = 0] of [
             ['return SpawnActor', 'SpawnActor', '__', 'function'],
             ['return UAtocNative', 'UAtocNativeCallFixture', 'UAtocNativeCallFixture', 'type'],
@@ -580,7 +642,7 @@ test(`Rider stdio language features ${withUnreal ? 'with UE diagnostics' : 'with
             ['SetIt.Proceed', 'Proceed', 'TSetIterator', 'function'],
             ['auto Name = FName', 'FName', 'FName', 'type'],
         ]) {
-            const target = await request('cscript/cppSymbol', probeAt(snippet, word, occurrence));
+            const target = await request('ccscript/cppSymbol', probeAt(snippet, word, occurrence));
             assert.ok(target, `Native ${snippet}: ${word} was unresolved`);
             assert.equal(target.typeName, owner, `${snippet}: ${JSON.stringify(target)}`);
             assert.equal(target.kind, kind, `${snippet}: ${JSON.stringify(target)}`);
@@ -607,15 +669,15 @@ test(`Rider stdio language features ${withUnreal ? 'with UE diagnostics' : 'with
             assert.ok(targets.some(target => target.range.start.line === nativeLines.findIndex(line => line.includes(declaration))),
                 `${snippet}: ${word}: ${JSON.stringify(targets)}`);
         }
-        const accessors = await request('cscript/cppSymbol', probeAt('Actor.Health', 'Health'));
+        const accessors = await request('ccscript/cppSymbol', probeAt('Actor.Health', 'Health'));
         assert.deepEqual([accessors.cppName, ...(accessors.alternatives || []).map(value => value.cppName)].sort(), ['GetHealth','SetHealth'], JSON.stringify(accessors));
-        const navigation = await request('cscript/navigation', probeAt('Parent.GetActorLocation', 'GetActorLocation'));
+        const navigation = await request('ccscript/navigation', probeAt('Parent.GetActorLocation', 'GetActorLocation'));
         assert.deepEqual(navigation.definitions, []);
         assert.equal(navigation.symbol.cppName, 'K2_GetActorLocation');
-        const nativeReferences = await request('cscript/nativeReferences', { cppName: 'K2_GetActorLocation', names: ['GetActorLocation'] });
+        const nativeReferences = await request('ccscript/nativeReferences', { cppName: 'K2_GetActorLocation', names: ['GetActorLocation'] });
         assert.ok(nativeReferences.some(ref => ref.location.uri === nativeDocument.uri && ref.text === 'GetActorLocation'));
         assert.ok(nativeReferences.every(ref => ref.symbol.cppName === 'K2_GetActorLocation'));
-        assert.deepEqual(await request('cscript/nativeReferences', { cppName: 'K2_GetActorLocation', names: ['GetActorLocation'] }), nativeReferences,
+        assert.deepEqual(await request('ccscript/nativeReferences', { cppName: 'K2_GetActorLocation', names: ['GetActorLocation'] }), nativeReferences,
             'Warm semantic reference index must preserve the complete result');
         assert.deepEqual(await request('textDocument/definition', probeAt('auto Now = GlobalClock', 'GlobalClock')), [],
             'An unrelated script overload must not hide a native call');
@@ -626,19 +688,19 @@ test(`Rider stdio language features ${withUnreal ? 'with UE diagnostics' : 'with
         const memberCompletion = await request('textDocument/completion', probeAt('It.SetValue', 'SetValue'));
         assert.ok(memberCompletion.some(item => item.label.includes('SetValue')), JSON.stringify(memberCompletion));
         for (const snippet of ['UAtocNativeCallFixture::LaterAdded', 'Iterator.LaterAdded']) {
-            const target = await request('cscript/cppSymbol', probeAt(snippet, 'LaterAdded'));
+            const target = await request('ccscript/cppSymbol', probeAt(snippet, 'LaterAdded'));
             assert.equal(target?.sourceOnly, true, `A member absent from UE still needs a source fallback: ${JSON.stringify(target)}`);
             assert.equal(target.canNavigateViaUnreal, false);
         }
         nativeTypes.__UAtocNativeCallFixture.methods.push({ name: 'LaterAdded', args: [{ name: 'Target', type: 'UObject' }], ufunction: true });
         nativeTypes.TMapIterator.methods.push({ name: 'LaterAdded', return: 'V&' });
-        const beforeRegistration = await request('cscript/nativeReferences', { cppName: 'LaterAdded', names: ['LaterAdded'] });
+        const beforeRegistration = await request('ccscript/nativeReferences', { cppName: 'LaterAdded', names: ['LaterAdded'] });
         assert.ok(beforeRegistration.some(ref => ref.symbol.sourceOnly), 'Index the source fallback before native registration arrives');
         await deliverTypes({ __UAtocNativeCallFixture: nativeTypes.__UAtocNativeCallFixture, TMapIterator: nativeTypes.TMapIterator });
-        const afterRegistration = await request('cscript/nativeReferences', { cppName: 'LaterAdded', names: ['LaterAdded'] });
+        const afterRegistration = await request('ccscript/nativeReferences', { cppName: 'LaterAdded', names: ['LaterAdded'] });
         assert.ok(afterRegistration.some(ref => !ref.symbol.sourceOnly), 'A refreshed native registration must invalidate cached semantic references');
         for (const [snippet, owner] of [['UAtocNativeCallFixture::LaterAdded','UAtocNativeCallFixture'], ['Iterator.LaterAdded','TMapIterator']]) {
-            const target = await request('cscript/cppSymbol', probeAt(snippet, 'LaterAdded'));
+            const target = await request('ccscript/cppSymbol', probeAt(snippet, 'LaterAdded'));
             assert.equal(target?.typeName, owner, `A newly registered member was not refreshed: ${JSON.stringify(target)}`);
         }
         // Unsaved script declarations added later are available without restarting the server.
@@ -647,13 +709,13 @@ test(`Rider stdio language features ${withUnreal ? 'with UE diagnostics' : 'with
         const addedResult = await request('textDocument/definition', { textDocument: nativeDocument,
             position: { line: nativeLines.length + 1, character: added.split('\n')[nativeLines.length + 1].lastIndexOf('AddedLater') + 1 } });
         assert.equal((Array.isArray(addedResult) ? addedResult[0] : addedResult)?.range.start.line, nativeLines.length);
-        const beforeAddedCall = await request('cscript/nativeReferences', { cppName: 'K2_GetActorLocation', names: ['GetActorLocation'] });
+        const beforeAddedCall = await request('ccscript/nativeReferences', { cppName: 'K2_GetActorLocation', names: ['GetActorLocation'] });
         const newCall = added + '\nvoid NewNativeCall(AActor Other) { Other.GetActorLocation(); }'
             + '\nvoid GetActorLocation() {}\nvoid ScriptOnlyCall() { GetActorLocation(); }'
             + '\n// GetActorLocation must not be counted as a call\nFString NameOnly = "GetActorLocation";';
         send({ method: 'textDocument/didChange', params: { textDocument: { ...nativeDocument, version: 3 }, contentChanges: [{ text: newCall }] } });
         await request('textDocument/documentSymbol', { textDocument: nativeDocument });
-        const afterAddedCall = await request('cscript/nativeReferences', { cppName: 'K2_GetActorLocation', names: ['GetActorLocation'] });
+        const afterAddedCall = await request('ccscript/nativeReferences', { cppName: 'K2_GetActorLocation', names: ['GetActorLocation'] });
         assert.equal(afterAddedCall.length, beforeAddedCall.length + 1, 'Unsaved new native calls must refresh the reference index');
         const afterTypes = await request('textDocument/definition', {
             textDocument: document, position: { line: text.split('\n').length + 1, character: 35 },
@@ -683,9 +745,9 @@ test(`Rider stdio language features ${withUnreal ? 'with UE diagnostics' : 'with
         assertDocumentUri(Object.keys(apply.params.edit.changes)[0]);
         assert.ok(JSON.stringify(apply.params.edit).includes('Count = 42;'));
         await request('textDocument/hover', at(12, 'Local')); // Allow other requests while applyEdit is pending.
-        assert.equal(notifications.filter(message => message.method === 'cscript/wantSave').length, 0);
+        assert.equal(notifications.filter(message => message.method === 'ccscript/wantSave').length, 0);
         send({ id: apply.id, result: { applied: true } });
-        const save = await notification(message => message.method === 'cscript/wantSave');
+        const save = await notification(message => message.method === 'ccscript/wantSave');
         // Positional JSON-RPC parameters: the single parameter is the URI list.
         assertDocumentUri(save.params[0][0]);
         replaceAsset('Count = 99;');
@@ -693,9 +755,9 @@ test(`Rider stdio language features ${withUnreal ? 'with UE diagnostics' : 'with
         send({ id: rejected.id, result: { applied: false, failureReason: 'read only' } });
         const failure = await notification(message => message.method === 'window/showMessageRequest' && message.params.message.includes('read only'));
         send({ id: failure.id, result: null });
-        assert.equal(notifications.filter(message => message.method === 'cscript/wantSave').length, 1);
+        assert.equal(notifications.filter(message => message.method === 'ccscript/wantSave').length, 1);
         for (const socket of sockets) socket.destroy();
-        await notification(message => message.method === 'cscript/unrealStatus' && message.params.state === 'disconnected');
+        await notification(message => message.method === 'ccscript/unrealStatus' && message.params.state === 'disconnected');
         }
         await request('shutdown', null);
         send({ method: 'exit' });

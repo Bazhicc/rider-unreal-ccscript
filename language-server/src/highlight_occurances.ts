@@ -1,4 +1,4 @@
-import * as scriptfiles from './cscript_parser';
+import * as scriptfiles from './ccscript_parser';
 
 import { Range, Position, Location, DocumentHighlight, DocumentHighlightKind } from "vscode-languageserver";
 
@@ -7,41 +7,41 @@ export function HighlightOccurances(uri : string, position : Position) : Array<D
     let matches = new Array<DocumentHighlight>();
 
     // Find the symbol that is at the specified location in the document
-    let asmodule = scriptfiles.GetModuleByUri(uri);
-    if (!asmodule)
+    let scriptModule = scriptfiles.GetModuleByUri(uri);
+    if (!scriptModule)
         return null;
 
     // Make sure the module is parsed and resolved
-    scriptfiles.LoadAndParseModule(asmodule);
-    scriptfiles.PostProcessModuleTypes(asmodule);
-    scriptfiles.ResolveModule(asmodule);
+    scriptfiles.LoadAndParseModule(scriptModule);
+    scriptfiles.PostProcessModuleTypes(scriptModule);
+    scriptfiles.ResolveModule(scriptModule);
 
-    let offset = asmodule.getOffset(position);
-    let findSymbol = asmodule.getSymbolAtOrBefore(offset);
+    let offset = scriptModule.getOffset(position);
+    let findSymbol = scriptModule.getSymbolAtOrBefore(offset);
     if (!findSymbol)
         return null;
 
     // Unknown symbols cannot be highlighted
-    if (findSymbol.type == scriptfiles.CScriptSymbolType.UnknownError)
+    if (findSymbol.type == scriptfiles.CCScriptSymbolType.UnknownError)
         return null;
 
     let scopeLimited = false;
-    if (findSymbol.type == scriptfiles.CScriptSymbolType.LocalVariable)
+    if (findSymbol.type == scriptfiles.CCScriptSymbolType.LocalVariable)
         scopeLimited = true;
-    else if (findSymbol.type == scriptfiles.CScriptSymbolType.Parameter)
+    else if (findSymbol.type == scriptfiles.CCScriptSymbolType.Parameter)
         scopeLimited = true;
 
-    let declaredScope : scriptfiles.CScriptScope = null;
+    let declaredScope : scriptfiles.CCScriptScope = null;
 
     if (scopeLimited)
     {
-        declaredScope = asmodule.getScopeDeclaringLocalSymbol(findSymbol);
+        declaredScope = scriptModule.getScopeDeclaringLocalSymbol(findSymbol);
         if (!declaredScope)
             return null;
     }
 
     // Find all symbols in the file that match
-    for (let symbol of asmodule.semanticSymbols)
+    for (let symbol of scriptModule.semanticSymbols)
     {
         if (symbol.type != findSymbol.type)
             continue;
@@ -60,7 +60,7 @@ export function HighlightOccurances(uri : string, position : Position) : Array<D
         }
 
         let highlight = DocumentHighlight.create(
-            asmodule.getRange(symbol.start, symbol.end),
+            scriptModule.getRange(symbol.start, symbol.end),
             symbol.isWriteAccess ? DocumentHighlightKind.Write : DocumentHighlightKind.Read
         );
         matches.push(highlight);

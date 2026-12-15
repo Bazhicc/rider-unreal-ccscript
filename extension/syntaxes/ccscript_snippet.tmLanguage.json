@@ -1,0 +1,120 @@
+{
+    "name": "ccscript_snippet",
+    "scopeName": "source.ccscript_snippet",
+    "patterns": [
+        {
+            "name": "string.quoted.other.raw.ccscript",
+            "begin": "\\b(?:LR|R)\"([^ ()\\\\\\t\\r\\n]{0,16})\\(",
+            "end": "\\)\\1\""
+        },
+        {
+            "name": "string.quoted.double.ccscript",
+            "begin": "\\bL\"",
+            "end": "\"",
+            "patterns": [
+                {
+                    "include": "#string_escaped_char"
+                }
+            ]
+        },
+        {
+            "name": "constant.character.ccscript",
+            "begin": "\\bL'",
+            "end": "'",
+            "patterns": [
+                {
+                    "include": "#string_escaped_char"
+                }
+            ]
+        },
+        {
+            "name": "constant.numeric.ccscript",
+            "match": "\\b(?:0[xX][0-9a-fA-F]+[uUlL]*|0[bB][01]+[uUlL]*|[0-9]+(?:\\.[0-9]*)?(?:[eE][+-]?[0-9]+)?[fFuUlL]*)\\b"
+        },
+        {
+            "name": "keyword.operator.ccscript",
+            "match": "<=>|\\boperator\\b"
+        },
+        {
+            "name": "keyword.statement.ccscript",
+            "match": "\\b(for|if|return|continue|break|default|else|while|case|switch)\\b|\\[\\[\\s*fallthrough\\s*\\]\\]"
+        },
+        {
+            "name": "keyword.preprocessor.ccscript",
+            "match": "\\b(?:TEXT|DECLARE_DYNAMIC_(?:MULTICAST_)?DELEGATE(?:_RetVal)?(?:_[A-Za-z]+)?)\\b"
+        },
+        {
+            "name": "support.type.component.ccscript",
+            "match": "\\bU[A-Za-z_0-9]*Component\\b"
+        },
+        {
+            "name": "support.type.struct.ccscript",
+            "match": "\\b(FVector|FVector2D|TArray|TMap|TSet|FRotator|FQuat|FString|FName|FText|FTransform|TPerPlayer|TSubclassOf|TInstigated|TSoftObjectPtr|TSoftClassPtr|TWeakObjectPtr|TOptional)\\b"
+        },
+        {
+            "name": "support.type.struct.ccscript",
+            "match": "\\bF[A-Z][A-Za-z0-9_]+\\b"
+        },
+        {
+            "name": "support.type.ccscript",
+            "match": "\\bU[A-Z][A-Za-z0-9_]+\\b"
+        },
+        {
+            "name": "support.type.ccscript",
+            "match": "\\bE[A-Z][A-Za-z0-9_]+\\b"
+        },
+        {
+            "name": "support.type.actor.ccscript",
+            "match": "\\bA[A-Z][A-Za-z0-9_]+\\b"
+        },
+        {
+            "match": "\\.([A-Za-z0-9_]+)\\(",
+            "captures": {
+                "1": {
+                    "name": "entity.name.function.member.ccscript"
+                }
+            }
+        },
+        {
+            "match": "\\b([A-Za-z0-9_]+)\\(",
+            "captures": {
+                "1": {
+                    "name": "entity.name.function.member.ccscript"
+                }
+            }
+        },
+        {
+            "match": "([A-Za-z0-9_]+)?::([A-Za-z0-9_]+)\\(",
+            "captures": {
+                "1": {
+                    "name": "support.type.ccscript"
+                },
+                "2": {
+                    "name": "entity.name.function.ccscript"
+                }
+            }
+        },
+        {
+            "match": "\\.([A-Za-z0-9_]+)\\b",
+            "captures": {
+                "1": {
+                    "name": "variable.other.property.ccscript"
+                }
+            }
+        },
+        {
+            "match": "([A-Za-z0-9_]+)?::([A-Za-z0-9_]+)\\b",
+            "captures": {
+                "1": {
+                    "name": "support.type.ccscript"
+                },
+                "2": {
+                    "name": "variable.other.global.ccscript"
+                }
+            }
+        },
+        {
+            "include": "source.ccscript"
+        }
+    ]
+}

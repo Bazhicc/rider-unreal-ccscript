@@ -1,5 +1,5 @@
 import * as db from './database';
-import type { CScriptScope } from './cscript_parser';
+import type { CCScriptScope } from './ccscript_parser';
 
 // Script declarations use standard names. Only native bindings retain internal op* aliases.
 const nativeAliases: Record<string, string[]> = {
@@ -45,7 +45,7 @@ function conversion(actual: db.DBType, target: db.DBType): number {
 }
 
 /** Resolve enough declared type information for editor hints; compiler diagnostics remain authoritative. */
-export function resolve(scope: CScriptScope, left: db.DBType, right: db.DBType, name: string,
+export function resolve(scope: CCScriptScope, left: db.DBType, right: db.DBType, name: string,
     argumentsOverride?: db.DBType[]): db.DBMethod | null {
     if (!left) return null;
     const args = argumentsOverride || (right ? [right] : []);

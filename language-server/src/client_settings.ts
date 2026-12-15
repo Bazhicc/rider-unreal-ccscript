@@ -42,7 +42,7 @@ export const defaultClientSettings: any = {
     ]
   },
   "dataBreakpoints": {
-    "asBreakpoints": {
+    "scriptBreakpoints": {
       "triggerCount": -1
     },
     "cppBreakpoints": {

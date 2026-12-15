@@ -15,9 +15,9 @@ using JetBrains.ReSharper.Psi.Search;
 using JetBrains.ReSharper.Psi.Tree;
 using JetBrains.Util;
 
-namespace ReSharperPlugin.CScript;
+namespace ReSharperPlugin.CCScript;
 
-// Adds CScript results to the existing native search, including Show Usages. No additional target/action.
+// Adds CCScript results to the existing native search, including Show Usages. No additional target/action.
 [PsiComponent(Instantiation.DemandAnyThreadSafe)]
 public sealed class NativeUsageSearcherFactory(ISolution solution, DocumentManager documents) : DomainSpecificSearcherFactoryBase
 {
@@ -48,7 +48,7 @@ public sealed class NativeUsageSearcherFactory(ISolution solution, DocumentManag
         var psi = element.GetPsiServices();
         // C++ accessibility domains otherwise omit script/miscellaneous modules.
         return psi.SearchDomainFactory.CreateSearchDomain(psi.Modules.GetSourceModules().SelectMany(module => module.SourceFiles)
-            .Where(file => file.Name.EndsWith(".as", StringComparison.OrdinalIgnoreCase)));
+            .Where(file => file.Name.EndsWith(".ccs", StringComparison.Ordinal)));
     }
 }
 
@@ -81,7 +81,7 @@ internal sealed class NativeUsageSearcher(NativeUsageQuery[] queries,
         {
             foreach (var (source, range) in fetch(query))
             {
-                if (source is null) { Logger.GetLogger<NativeUsageSearcher>().Warn("CScript file has no native project source: " + range.Path); continue; }
+                if (source is null) { Logger.GetLogger<NativeUsageSearcher>().Warn("CCScript file has no native project source: " + range.Path); continue; }
                 if (factory.CreateSearchDomain(source).Intersect(searchDomain).IsEmpty) continue;
                 if (!usages.TryGetValue(source, out var ranges)) usages[source] = ranges = [];
                 if (!ranges.Contains(range)) ranges.Add(range);
@@ -100,7 +100,7 @@ internal sealed record BridgeEndpoint(string Url, string Token)
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     public static BridgeEndpoint? Read(string root)
     {
-        var path = System.IO.Path.Combine(root, ".idea", "cscript-native-bridge.json");
+        var path = System.IO.Path.Combine(root, ".idea", "ccscript-native-bridge.json");
         try { return JsonSerializer.Deserialize<BridgeEndpoint>(File.ReadAllText(path), Json); }
         catch (IOException) { return null; }
         catch (JsonException) { return null; }
@@ -124,8 +124,8 @@ internal sealed record BridgeEndpoint(string Url, string Token)
             response.EnsureSuccessStatusCode();
             return response.Content.ReadFromJsonAsync<BridgeResponse>(Json).GetAwaiter().GetResult()?.Usages ?? [];
         }
-        catch (HttpRequestException exception) { Logger.GetLogger<BridgeEndpoint>().Warn(exception, "CScript native usage bridge failed"); return []; }
-        catch (TaskCanceledException exception) { Logger.GetLogger<BridgeEndpoint>().Warn(exception, "CScript native usage bridge timed out"); return []; }
+        catch (HttpRequestException exception) { Logger.GetLogger<BridgeEndpoint>().Warn(exception, "CCScript native usage bridge failed"); return []; }
+        catch (TaskCanceledException exception) { Logger.GetLogger<BridgeEndpoint>().Warn(exception, "CCScript native usage bridge timed out"); return []; }
         finally { cancellation.Cancel(); }
     }
 }

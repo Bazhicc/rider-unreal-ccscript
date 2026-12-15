@@ -1,5 +1,5 @@
 
-export let CScriptPropertySpecifiers : any = {
+export let CCScriptPropertySpecifiers : any = {
     "BlueprintReadWrite": "Allow the property to be read and written from blueprint nodes",
     "BlueprintReadOnly": "Allow the property to be read from blueprint but not written",
     "BlueprintHidden": "Do not make this property available to blueprint at all",
@@ -33,7 +33,7 @@ export let CScriptPropertySpecifiers : any = {
     "SaveGame": "Property should be serialized for save games",
 };
 
-export let CScriptPropertySpecifiersForActors : any = {
+export let CCScriptPropertySpecifiersForActors : any = {
     "DefaultComponent": "Component will be created as a default component on the actor",
     "OverrideComponent": "Specify a component in the parent class to override the class type of",
     "RootComponent": "Use on DefaultComponents, specify that this component should be the root component of the actor",
@@ -43,23 +43,23 @@ export let CScriptPropertySpecifiersForActors : any = {
     "BindComponent": "Automatically bind this property to the component with the same name within child actor blueprints",
 };
 
-export let CScriptPropertySpecifiersForWidgets : any = {
+export let CCScriptPropertySpecifiersForWidgets : any = {
     "BindWidget": "Automatically bind this property to the widget with the same name within child UMG blueprints",
     "BindWidgetAnim": "Automatically bind this property to the widget animation with the same name within child UMG blueprints",
     "BindWidgetOptional": "Optionally bind this property to the widget with the same name within child UMG blueprints (no error if widget is missing)",
 };
 
-export let CScriptPropertySpecifiers_HAZE : any = {
+export let CCScriptPropertySpecifiers_HAZE : any = {
 };
 
-export let CScriptPropertySpecifiers_NO_HAZE : any = {
+export let CCScriptPropertySpecifiers_NO_HAZE : any = {
     "Replicated": "Property should be replicated to clients",
     "ReplicatedUsing": "Specify a function to call when the property is replicated (requires Replicated)",
     "ReplicationCondition": "Specify when the property should be replicated",
     "ReplicationPushModel": "Use Push Model to replicate this property",
 };
 
-export let CScriptPropertySubSpecifiers : any = {
+export let CCScriptPropertySubSpecifiers : any = {
     // Note: subspecifier keys should be lowercase so they can be found consistently
     "meta": {
         "InlineEditConditionToggle": "When this boolean is used as an edit condition, display it inline to the left of the conditional property",
@@ -92,7 +92,7 @@ export let CScriptPropertySubSpecifiers : any = {
     },
 };
 
-export let CScriptClassSpecifiers : any = {
+export let CCScriptClassSpecifiers : any = {
     "Placeable": "Class can be placed in the level or on an actor by the editor",
     "NotPlaceable": "Class cannot be placed in the level or on an actor by the editor",
     "NotBlueprintable": "Blueprints cannot be choose this as a parent class",
@@ -111,25 +111,25 @@ export let CScriptClassSpecifiers : any = {
     "Meta": "Specify arbitrary meta tags",
 };
 
-export let CScriptClassSubSpecifiers : any = {
+export let CCScriptClassSubSpecifiers : any = {
     // Note: subspecifier keys should be lowercase so they can be found consistently
     "meta": {
         "DisplayName": "Name to use to display in the editor",
     }
 };
 
-export let CScriptStructSpecifiers : any = {
+export let CCScriptStructSpecifiers : any = {
     "Meta": "Specify arbitrary meta tags",
 };
 
-export let CScriptStructSubSpecifiers : any = {
+export let CCScriptStructSubSpecifiers : any = {
     // Note: subspecifier keys should be lowercase so they can be found consistently
     "meta": {
         "DisplayName": "Name to use to display in the editor",
     }
 };
 
-export let CScriptFunctionSpecifiers : any = {
+export let CCScriptFunctionSpecifiers : any = {
     "BlueprintCallable": "Function can be called from blueprint",
     "NotBlueprintCallable": "Function is not available in blueprint at all",
     "BlueprintPure": "Function is a pure node in blueprint without an exec pin",
@@ -145,20 +145,20 @@ export let CScriptFunctionSpecifiers : any = {
     "Meta": "Specify arbitrary meta tags",
 };
 
-export let CScriptFunctionSpecifiers_HAZE : any = {
+export let CCScriptFunctionSpecifiers_HAZE : any = {
     "NetFunction": "Function is a NetFunction",
     "CrumbFunction": "Function is a CrumbFunction",
     "DevFunction": "Function is a DevFunction",
 };
 
-export let CScriptFunctionSpecifiers_NO_HAZE : any = {
+export let CCScriptFunctionSpecifiers_NO_HAZE : any = {
     "NetMulticast": "The function is executed both locally on the server, and replicated to all clients, regardless of the Actor's NetOwner",
     "Client": "The function is only executed on the only client if called from the server",
     "Server": "The function is only executed on the server if called from the owning client",
     "BlueprintAuthorityOnly": "This function will only execute from Blueprint code if running on a machine with network authority (a server, dedicated server, or single-player game)",
 };
 
-export let CScriptFunctionSubSpecifiers : any = {
+export let CCScriptFunctionSubSpecifiers : any = {
     // Note: subspecifier keys should be lowercase so they can be found consistently
     "meta": {
         "NoSuperCall": "This function is allowed to not call its Super, suppress the warning",

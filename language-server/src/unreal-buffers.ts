@@ -1,3 +1,5 @@
+import { writeString } from '../../shared/unreal-string';
+
 export enum MessageType
 {
     Diagnostics = 0,
@@ -154,13 +156,6 @@ function writeInt(value : number) : Buffer
     let newBuffer = Buffer.alloc(4);
     newBuffer.writeInt32LE(value, 0);
     return newBuffer;
-}
-
-function writeString(str : string) : Buffer
-{
-    let newBuffer = Buffer.alloc(4);
-    newBuffer.writeInt32LE(str.length+1, 0);
-    return Buffer.concat([newBuffer, Buffer.from(str+"\0", "binary")]);
 }
 
 export function buildGoTo(typename : string, symbolname : string) : Buffer

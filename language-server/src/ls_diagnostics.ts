@@ -1,6 +1,6 @@
 import { Diagnostic, DiagnosticSeverity, DiagnosticTag, Position } from 'vscode-languageserver/node';
 import * as typedb from './database';
-import * as scriptfiles from './cscript_parser';
+import * as scriptfiles from './ccscript_parser';
 
 let node_types = require("../grammar/node_types.js");
 
@@ -23,6 +23,13 @@ let ParseDiagnostics = new Map<string, Array<Diagnostic>>();
 // Functions that should be notified when diagnostics change
 let NotifyFunctions = new Array<any>();
 
+export function ClearDiagnostics(uri: string) {
+    const key = scriptfiles.NormalizeUri(uri);
+    CompileDiagnostics.delete(key);
+    ParseDiagnostics.delete(key);
+    NotifyDiagnostics(uri);
+}
+
 export function UpdateCompileDiagnostics(uri : string, diagnostics : Array<Diagnostic>)
 {
     CompileDiagnostics.set(scriptfiles.NormalizeUri(uri), diagnostics);
@@ -40,11 +47,11 @@ function NotifyDiagnostics(uri : string, notifyEmpty = true)
     let fromCompile = CompileDiagnostics.get(scriptfiles.NormalizeUri(uri));
     if (fromCompile)
     {
-        let asmodule = scriptfiles.GetModuleByUri(uri);
-        if (!asmodule || asmodule.exists)
+        let scriptModule = scriptfiles.GetModuleByUri(uri);
+        if (!scriptModule || scriptModule.exists)
             allDiagnostics = allDiagnostics.concat(fromCompile);
-        if (asmodule && asmodule.loaded)
-            TrimDiagnosticPositions(asmodule, allDiagnostics);
+        if (scriptModule && scriptModule.loaded)
+            TrimDiagnosticPositions(scriptModule, allDiagnostics);
     }
 
     let fromParse = ParseDiagnostics.get(scriptfiles.NormalizeUri(uri));
@@ -58,9 +65,9 @@ function NotifyDiagnostics(uri : string, notifyEmpty = true)
     }
 }
 
-function HasCompileDiagnostics(asmodule : scriptfiles.CScriptModule)
+function HasCompileDiagnostics(scriptModule : scriptfiles.CCScriptModule)
 {
-    let fromCompile = CompileDiagnostics.get(asmodule.uri);
+    let fromCompile = CompileDiagnostics.get(scriptModule.uri);
     return fromCompile && fromCompile.length != 0;
 }
 
@@ -69,27 +76,27 @@ export function OnDiagnosticsChanged(bindFunction : any)
     NotifyFunctions.push(bindFunction);
 }
 
-export function UpdateScriptModuleDiagnostics(asmodule : scriptfiles.CScriptModule, initialResolve = false, alwaysSend = false)
+export function UpdateScriptModuleDiagnostics(scriptModule : scriptfiles.CCScriptModule, initialResolve = false, alwaysSend = false)
 {
     // Native members and delegate types are unknown until UE supplies its database.
     // Keep navigation available offline without publishing speculative errors.
     if (!typedb.HasTypesFromUnreal()) return;
     let diagnostics = new Array<Diagnostic>();
-    if (!asmodule.rootscope)
+    if (!scriptModule.rootscope)
         return;
 
     // Go through all the parsed scopes and add diagnostics
-    AddScopeDiagnostics(asmodule.rootscope, diagnostics);
+    AddScopeDiagnostics(scriptModule.rootscope, diagnostics);
 
     // Add diagnostics for delegate function bind verification
-    VerifyDelegateBinds(asmodule, diagnostics);
+    VerifyDelegateBinds(scriptModule, diagnostics);
 
     // Add diagnostics for variables that don't confirm to the naming convention
-    AddNamingConventionDiagnostics(asmodule, diagnostics);
+    AddNamingConventionDiagnostics(scriptModule, diagnostics);
 
     // Update stored diagnostics
-    let oldDiagnostics = ParseDiagnostics.get(asmodule.uri);
-    ParseDiagnostics.set(asmodule.uri, diagnostics);
+    let oldDiagnostics = ParseDiagnostics.get(scriptModule.uri);
+    ParseDiagnostics.set(scriptModule.uri, diagnostics);
 
     if (initialResolve && diagnostics.length == 0)
         return;
@@ -97,7 +104,7 @@ export function UpdateScriptModuleDiagnostics(asmodule : scriptfiles.CScriptModu
     // If no diagnostics have changed, and we don't have any compiletime ones, don't send
     if (oldDiagnostics && AreDiagnosticsEqual(oldDiagnostics, diagnostics))
     {
-        if (!HasCompileDiagnostics(asmodule))
+        if (!HasCompileDiagnostics(scriptModule))
             return;
     }
 
@@ -106,10 +113,10 @@ export function UpdateScriptModuleDiagnostics(asmodule : scriptfiles.CScriptModu
     if (oldDiagnostics && oldDiagnostics.length != 0)
         notifyEmpty = true;
 
-    NotifyDiagnostics(asmodule.displayUri, notifyEmpty || alwaysSend);
+    NotifyDiagnostics(scriptModule.displayUri, notifyEmpty || alwaysSend);
 }
 
-function AddScopeDiagnostics(scope : scriptfiles.CScriptScope, diagnostics : Array<Diagnostic>)
+function AddScopeDiagnostics(scope : scriptfiles.CCScriptScope, diagnostics : Array<Diagnostic>)
 {
     // Function code scopes can emit diagnostics for unused parameters and local variables
     // We only send these diagnostics if the file is open
@@ -127,7 +134,7 @@ function AddScopeDiagnostics(scope : scriptfiles.CScriptScope, diagnostics : Arr
                 tags: [DiagnosticTag.Unnecessary],
                 range: scope.module.getRange(asvar.start_offset_name, asvar.end_offset_name),
                 message: (asvar.isArgument ? "Parameter" : "Variable")+" "+asvar.name+" is unused.",
-                source: "cscript"
+                source: "ccscript"
             });
 
             if (asvar.usages)
@@ -139,7 +146,7 @@ function AddScopeDiagnostics(scope : scriptfiles.CScriptScope, diagnostics : Arr
                         tags: [DiagnosticTag.Unnecessary],
                         range: scope.module.getRange(usage.start, usage.end),
                         message: (asvar.isArgument ? "Parameter" : "Variable")+" "+asvar.name+" is unused.",
-                        source: "cscript"
+                        source: "ccscript"
                     });
                 }
             }
@@ -155,15 +162,15 @@ function AddScopeDiagnostics(scope : scriptfiles.CScriptScope, diagnostics : Arr
         AddScopeDiagnostics(subscope, diagnostics);
 }
 
-function VerifyDelegateBinds(asmodule : scriptfiles.CScriptModule, diagnostics : Array<Diagnostic>)
+function VerifyDelegateBinds(scriptModule : scriptfiles.CCScriptModule, diagnostics : Array<Diagnostic>)
 {
-    for (let delegateBind of asmodule.delegateBinds)
+    for (let delegateBind of scriptModule.delegateBinds)
     {
         if (!delegateBind.node_name)
             continue;
         if (!delegateBind.node_object)
             continue;
-        if (asmodule.isEditingNode(delegateBind.statement, delegateBind.node_object))
+        if (scriptModule.isEditingNode(delegateBind.statement, delegateBind.node_object))
             continue;
 
         if (delegateBind.node_name.type != node_types.ConstName
@@ -216,11 +223,11 @@ function VerifyDelegateBinds(asmodule : scriptfiles.CScriptModule, diagnostics :
 
             diagnostics.push(<Diagnostic> {
                 severity: DiagnosticSeverity.Error,
-                range: asmodule.getRange(
+                range: scriptModule.getRange(
                     delegateBind.statement.start_offset + delegateBind.node_expression.start,
                     delegateBind.statement.start_offset + delegateBind.node_expression.end),
                 message: "Function "+funcName+" does not exist in type "+objType.name,
-                source: "cscript",
+                source: "ccscript",
                 data: data,
             });
             continue;
@@ -234,11 +241,11 @@ function VerifyDelegateBinds(asmodule : scriptfiles.CScriptModule, diagnostics :
                 // Function exists but isn't UFUNCTION
                 diagnostics.push(<Diagnostic> {
                     severity: DiagnosticSeverity.Error,
-                    range: asmodule.getRange(
+                    range: scriptModule.getRange(
                         delegateBind.statement.start_offset + delegateBind.node_expression.start,
                         delegateBind.statement.start_offset + delegateBind.node_expression.end),
                     message: "Function "+foundFunc.name+" in "+foundFunc.containingType.name+" is not declared UFUNCTION() and cannot be bound as a delegate",
-                    source: "cscript"
+                    source: "ccscript"
                 });
                 continue;
             }
@@ -248,11 +255,11 @@ function VerifyDelegateBinds(asmodule : scriptfiles.CScriptModule, diagnostics :
             // Function is called something else in C++ so can't be bound using its script-name
             diagnostics.push(<Diagnostic> {
                 severity: DiagnosticSeverity.Error,
-                range: asmodule.getRange(
+                range: scriptModule.getRange(
                     delegateBind.statement.start_offset + delegateBind.node_expression.start,
                     delegateBind.statement.start_offset + delegateBind.node_expression.end),
                 message: "Function "+foundFunc.name+" in "+foundFunc.containingType.name+" is called "+foundFunc.getUnrealName()+" in C++ and must be bound using that name",
-                source: "cscript"
+                source: "ccscript"
             });
             continue;
         }
@@ -360,22 +367,22 @@ function VerifyDelegateBinds(asmodule : scriptfiles.CScriptModule, diagnostics :
             // Function exists but has a wrong function signature
             diagnostics.push(<Diagnostic> {
                 severity: DiagnosticSeverity.Error,
-                range: asmodule.getRange(
+                range: scriptModule.getRange(
                     delegateBind.statement.start_offset + delegateBind.node_expression.start,
                     delegateBind.statement.start_offset + delegateBind.node_expression.end),
                 message: "Cannot bind function "+foundFunc.name+" in "+foundFunc.containingType.name
                 +".\nExpected Signature: "+delegateType.formatDelegateSignature(wildcardParameterName, providedWildcardType)
                 +"\nGot Signature: "+foundFunc.format(),
-                source: "cscript"
+                source: "ccscript"
             });
             continue;
         }
     }
 }
 
-function TrimDiagnosticPositions(asmodule : scriptfiles.CScriptModule, diagnostics : Array<Diagnostic>)
+function TrimDiagnosticPositions(scriptModule : scriptfiles.CCScriptModule, diagnostics : Array<Diagnostic>)
 {
-    if (!asmodule || !asmodule.loaded)
+    if (!scriptModule || !scriptModule.loaded)
         return;
 
     for (let diag of diagnostics)
@@ -385,10 +392,10 @@ function TrimDiagnosticPositions(asmodule : scriptfiles.CScriptModule, diagnosti
 
         // Move the start
         {
-            let offset = asmodule.getOffset(Position.create(diag.range.start.line, 0));
-            while (offset < asmodule.content.length)
+            let offset = scriptModule.getOffset(Position.create(diag.range.start.line, 0));
+            while (offset < scriptModule.content.length)
             {
-                let char = asmodule.content[offset];
+                let char = scriptModule.content[offset];
                 if (char == ' ' || char == '\t')
                 {
                     offset += 1;
@@ -396,7 +403,7 @@ function TrimDiagnosticPositions(asmodule : scriptfiles.CScriptModule, diagnosti
                 else
                 {
                     if (char != '\n' && char != '\r')
-                        diag.range.start = asmodule.getPosition(offset);
+                        diag.range.start = scriptModule.getPosition(offset);
                     break;
                 }
             }
@@ -404,11 +411,11 @@ function TrimDiagnosticPositions(asmodule : scriptfiles.CScriptModule, diagnosti
 
         // Move the end
         {
-            let offset = asmodule.getOffset(Position.create(diag.range.end.line, 10000)) - 1;
+            let offset = scriptModule.getOffset(Position.create(diag.range.end.line, 10000)) - 1;
             let foundNewline = false;
             while (offset >= 0)
             {
-                let char = asmodule.content[offset];
+                let char = scriptModule.content[offset];
                 if (char == '\n')
                 {
                     if (foundNewline)
@@ -425,7 +432,7 @@ function TrimDiagnosticPositions(asmodule : scriptfiles.CScriptModule, diagnosti
             }
             while (offset >= 0)
             {
-                let char = asmodule.content[offset];
+                let char = scriptModule.content[offset];
                 if (char == ' ' || char == '\t')
                 {
                     offset -= 1;
@@ -433,7 +440,7 @@ function TrimDiagnosticPositions(asmodule : scriptfiles.CScriptModule, diagnosti
                 else
                 {
                     if (char != '\n' && char != '\r')
-                        diag.range.end = asmodule.getPosition(offset+1);
+                        diag.range.end = scriptModule.getPosition(offset+1);
                     break;
                 }
             }
@@ -506,7 +513,7 @@ function AreDiagnosticsEqual(oldList : Array<Diagnostic>, newList : Array<Diagno
     return true;
 }
 
-function AddFunctionDiagnostics(scope : scriptfiles.CScriptScope, dbfunc : typedb.DBMethod, diagnostics : Array<Diagnostic>)
+function AddFunctionDiagnostics(scope : scriptfiles.CCScriptScope, dbfunc : typedb.DBMethod, diagnostics : Array<Diagnostic>)
 {
     if (dbfunc.containingType)
     {
@@ -528,7 +535,7 @@ function AddFunctionDiagnostics(scope : scriptfiles.CScriptScope, dbfunc : typed
                             scope.declaration.start_offset + scope.declaration.ast.start,
                             scope.declaration.start_offset + scope.declaration.ast.end),
                         message: "Overriding "+parentMethod.name+" from parent without calling Super::"+parentMethod.name+"(...)\n(Add 'NoSuperCall' meta to suppress warning)",
-                        source: "cscript",
+                        source: "ccscript",
                         data: {
                             type: "superCall",
                             inType: parentMethod.containingType.name,
@@ -562,7 +569,7 @@ function AddFunctionDiagnostics(scope : scriptfiles.CScriptScope, dbfunc : typed
                                 scope.declaration.start_offset + scope.declaration.ast.start,
                                 scope.declaration.start_offset + scope.declaration.ast.end),
                             message: "Overriding script method "+parentMethod.name+" without `override` keyword",
-                            source: "cscript",
+                            source: "ccscript",
                         });
                     }
                 }
@@ -571,13 +578,13 @@ function AddFunctionDiagnostics(scope : scriptfiles.CScriptScope, dbfunc : typed
     }
 }
 
-function AddNamingConventionDiagnostics(asmodule : scriptfiles.CScriptModule, diagnostics : Array<Diagnostic>)
+function AddNamingConventionDiagnostics(scriptModule : scriptfiles.CCScriptModule, diagnostics : Array<Diagnostic>)
 {
     // Check if the user turned of naming convention checks
     if (!DiagnosticSettings.namingConventionDiagnostics)
         return;
 
-    AddScopeNamingConventionDiagnostics(asmodule.rootscope, diagnostics);
+    AddScopeNamingConventionDiagnostics(scriptModule.rootscope, diagnostics);
 }
 
 // Check if the type inherits from AActor, or if the unreal type is unknown,
@@ -623,7 +630,7 @@ function IsMaybeActorType(dbtype : typedb.DBType) : boolean
     return false;
 }
 
-function AddScopeNamingConventionDiagnostics(scope : scriptfiles.CScriptScope, diagnostics : Array<Diagnostic>)
+function AddScopeNamingConventionDiagnostics(scope : scriptfiles.CCScriptScope, diagnostics : Array<Diagnostic>)
 {
     // Check the naming convention for types
     let scopeType = scope.getDatabaseType();
@@ -695,7 +702,7 @@ function AddScopeNamingConventionDiagnostics(scope : scriptfiles.CScriptScope, d
                 severity: DiagnosticSeverity.Warning,
                 range: scope.module.getRange(scopeType.moduleOffset, scopeType.moduleOffsetEnd),
                 message: `Type '${scopeType.getDisplayName()}' violates the Unreal naming convention. Suggested: ${suggestedName}`,
-                source: "cscript"
+                source: "ccscript"
             });
         }
     }
@@ -732,7 +739,7 @@ function AddScopeNamingConventionDiagnostics(scope : scriptfiles.CScriptScope, d
                     severity: DiagnosticSeverity.Hint,
                     range: scope.module.getRange(scopeFunc.moduleOffset, scopeFunc.moduleOffsetEnd),
                     message: `Function '${scopeFunc.name}' violates the Unreal naming convention. Suggested: ${suggestedName}`,
-                    source: "cscript"
+                    source: "ccscript"
                 });
             }
         }
@@ -770,9 +777,9 @@ function AddScopeNamingConventionDiagnostics(scope : scriptfiles.CScriptScope, d
                 // If we could still be typing a function name, don't add this hint
                 if (hasSuggestion)
                 {
-                    if (scope.scopetype == scriptfiles.CScriptScopeType.Class
-                        || scope.scopetype == scriptfiles.CScriptScopeType.Global
-                        || scope.scopetype == scriptfiles.CScriptScopeType.Namespace)
+                    if (scope.scopetype == scriptfiles.CCScriptScopeType.Class
+                        || scope.scopetype == scriptfiles.CCScriptScopeType.Global
+                        || scope.scopetype == scriptfiles.CCScriptScopeType.Namespace)
                     {
                         if (scope.module.isEditingInside(scopeVar.start_offset_name, scopeVar.end_offset_name)
                             && scopeVar.start_offset_expression == -1)
@@ -794,7 +801,7 @@ function AddScopeNamingConventionDiagnostics(scope : scriptfiles.CScriptScope, d
                     let charCode = suggestedName.charCodeAt(0);
                     if (charCode >= 97 && charCode <= 122)
                     {
-                        // We allow functions that start with 'op' because these are CScript operator overloads
+                        // We allow functions that start with 'op' because these are CCScript operator overloads
                         suggestedName = suggestedName[0].toUpperCase() + suggestedName.substr(1);
                         hasSuggestion = true;
                     }
@@ -807,7 +814,7 @@ function AddScopeNamingConventionDiagnostics(scope : scriptfiles.CScriptScope, d
                     severity: DiagnosticSeverity.Hint,
                     range: scope.module.getRange(scopeVar.start_offset_name, scopeVar.end_offset_name),
                     message: `Variable '${scopeVar.name}' violates the Unreal naming convention. Suggested: ${suggestedName}`,
-                    source: "cscript"
+                    source: "ccscript"
                 });
             }
         }

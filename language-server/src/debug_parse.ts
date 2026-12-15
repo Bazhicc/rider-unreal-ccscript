@@ -1,42 +1,43 @@
-import * as parser from './cscript_parser';
+import * as parser from './ccscript_parser';
 import * as glob from 'glob';
 import * as fs from 'fs';
 
 import { performance } from "perf_hooks";
 
-let as_modules : parser.CScriptModule[] = [];
-glob.glob(process.argv[2]+"\\**\\*.as", null, function(err : any, files : any)
+import { scriptGlob, suffix } from '../../shared/scripts';
+
+let scriptModules : parser.CCScriptModule[] = [];
+glob.glob(scriptGlob, { cwd: process.argv[2], absolute: true, nodir: true }, function(err : any, files : string[])
 {
-    for (let filename of files)
-    //let filename = "D:\\Split\\Split\\Script\\Core\\Camera\\Modifiers\\CameraImpulseSettings.as";
-    //let filename = "D:\\Nuts\\Nuts\\Script\\Cake\\Environment\\Sky.as";
-    //let filename = "D:\\Nuts\\Nuts\\Script\\Cake\\Audio\\Debug\\DebugAudioCollider.as";
+    if (err) throw err;
+    for (const filename of files)
     {
-        as_modules.push(parser.GetOrCreateModule(filename, filename, filename));
+        if (!filename.endsWith(suffix)) continue;
+        scriptModules.push(parser.GetOrCreateModule(filename, filename, filename));
     }
 
-    for (let asmodule of as_modules)
-        parser.UpdateModuleFromDisk(asmodule);
+    for (let scriptModule of scriptModules)
+        parser.UpdateModuleFromDisk(scriptModule);
 
     let startTime = performance.now()
-    for (let asmodule of as_modules)
+    for (let scriptModule of scriptModules)
     {
-        //console.log("parse: "+asmodule.filename);
-        parser.ParseModule(asmodule, true);
+        //console.log("parse: "+scriptModule.filename);
+        parser.ParseModule(scriptModule, true);
 
-        //for (let statement of asmodule.rootscope.scopes[0].scopes[1].scopes[0].statements)
+        //for (let statement of scriptModule.rootscope.scopes[0].scopes[1].scopes[0].statements)
             //console.dir(statement, {depth: 0});
-        //ParseAllStatements(asmodule.rootscope);
+        //ParseAllStatements(scriptModule.rootscope);
         //return;
     }
 
     console.log("ParseModule took " + (performance.now() - startTime) + " ms")
 
     startTime = performance.now()
-    for (let asmodule of as_modules)
+    for (let scriptModule of scriptModules)
     {
-        //console.log("module: "+asmodule.filename);
-        parser.ResolveModule(asmodule);
+        //console.log("module: "+scriptModule.filename);
+        parser.ResolveModule(scriptModule);
     }
     console.log("ResolveModule " + (performance.now() - startTime) + " ms")
 });

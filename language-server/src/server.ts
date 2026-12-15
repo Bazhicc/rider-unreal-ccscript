@@ -29,7 +29,7 @@ import { Socket } from 'net';
 import { pathToFileURL } from 'url';
 import { URI } from 'vscode-uri'
 
-import * as scriptfiles from './cscript_parser';
+import * as scriptfiles from './ccscript_parser';
 import * as parsedcompletion from './parsed_completion';
 import * as typedb from './database';
 import * as scriptreferences from './references';
@@ -50,6 +50,8 @@ import * as api_docs from './api_docs';
 import { mergeClientSettings } from './client_settings';
 import { foldingRanges, selectionRanges } from './editor_structure';
 import * as fs from 'fs';
+import * as path from 'node:path';
+import { ScriptRoot, scriptRoots, moduleName, scriptGlob, suffix, templateSuffix } from '../../shared/scripts';
 import {glob, IOptions} from 'glob';
 
 import {
@@ -75,16 +77,16 @@ let port : number = 27099;
 function reportUnrealStatus(state: 'disconnected' | 'loading' | 'ready')
 {
     if (state === 'ready' && (!unreal || unreal.destroyed)) return;
-    connection.sendNotification('cscript/unrealStatus', { state, host: hostname, port });
+    connection.sendNotification('ccscript/unrealStatus', { state, host: hostname, port });
 }
 
-let ParseQueue : Array<scriptfiles.CScriptModule> = [];
+let ParseQueue : Array<scriptfiles.CCScriptModule> = [];
 let ParseQueueIndex = 0;
-let LoadQueue : Array<scriptfiles.CScriptModule> = [];
+let LoadQueue : Array<scriptfiles.CCScriptModule> = [];
 let LoadQueueIndex = 0;
-let PostProcessTypesQueue : Array<scriptfiles.CScriptModule> = [];
+let PostProcessTypesQueue : Array<scriptfiles.CCScriptModule> = [];
 let PostProcessTypesQueueIndex = 0;
-let ResolveQueue : Array<scriptfiles.CScriptModule> = [];
+let ResolveQueue : Array<scriptfiles.CCScriptModule> = [];
 let ResolveQueueIndex = 0;
 let IsServicingQueues = false;
 let ResolvedWithoutUnreal = false;
@@ -123,6 +125,7 @@ function connect_unreal()
                 let diagnostics: Diagnostic[] = [];
 
                 let localpath = msg.readString();
+                if (!localpath.endsWith(suffix)) continue;
                 let filename = getFileUri(localpath);
                 //connection.console.log('Diagnostics received: '+filename);
 
@@ -158,7 +161,7 @@ function connect_unreal()
                             end: { line: line-1, character: 10000 }
                         },
                         message: message,
-                        source: 'as'
+                        source: 'ccscript'
                     };
                     diagnostics.push(diagnosic);
                 }
@@ -225,7 +228,7 @@ function connect_unreal()
                 if (version >= 2)
                     scriptSettings.floatIsFloat64 = msg.readBool();
                 if (version >= 3)
-                    scriptSettings.useCScriptHaze = msg.readBool();
+                    scriptSettings.useCCScriptHaze = msg.readBool();
                 scriptlenses.GetCodeLensSettings().engineSupportsCreateBlueprint = (version >= 4);
                 if (version >= 5)
                 {
@@ -304,81 +307,59 @@ function connect_unreal()
 // for open, change and close text document events
 
 let shouldSendDiagnosticRelatedInformation: boolean = false;
-let RootUris : string[] = [];
+let roots: ScriptRoot[] = [];
 
 // These should all be optional extras, i.e. the server should still function normally if it's undefined.
 type InitializationOptions = {
+    watchScripts?: boolean,
     additionalScriptRootFolders?: WorkspaceFolder[],
-    unrealCScript?: any,
+    unrealCCScript?: any,
 } | undefined;
 
 // After the server has started the client sends an initialize request. The server receives
 // in the passed params the rootPath of the workspace plus the client capabilities.
 connection.onInitialize((_params): InitializeResult => {
-    ApplyConfiguration((_params.initializationOptions as InitializationOptions)?.unrealCScript);
+    ApplyConfiguration((_params.initializationOptions as InitializationOptions)?.unrealCCScript);
     // Script declarations and local variables are useful before the editor is running.
     typedb.AddPrimitiveTypes(scriptfiles.GetScriptSettings().floatIsFloat64);
     shouldSendDiagnosticRelatedInformation = _params.capabilities && _params.capabilities.textDocument && _params.capabilities.textDocument.publishDiagnostics && _params.capabilities.textDocument.publishDiagnostics.relatedInformation;
 
-    let Roots = [];
-
-    if (_params.workspaceFolders == null) {
-        const root = _params.rootUri ? URI.parse(_params.rootUri).fsPath : _params.rootPath;
-        if (root) {
-            Roots.push(root);
-            RootUris.push(decodeURIComponent(URI.file(root).toString()));
-        }
-    } else {
-        for (let Workspace of _params.workspaceFolders) {
-            Roots.push(URI.parse(Workspace.uri).fsPath);
-            RootUris.push(decodeURIComponent(Workspace.uri));
-        }
+    const options = _params.initializationOptions as InitializationOptions;
+    const folders = _params.workspaceFolders?.map(folder => URI.parse(folder.uri).fsPath) ?? [];
+    if (!folders.length) {
+        const fallback = _params.rootUri ? URI.parse(_params.rootUri).fsPath : _params.rootPath;
+        if (fallback) folders.push(fallback);
     }
+    for (const extra of options?.additionalScriptRootFolders ?? [])
+        folders.push(URI.parse(extra.uri).fsPath);
+    roots = scriptRoots(folders);
+    connection.console.log("Workspace roots: " + roots.map(root => root.directory).join(", "));
 
-    const initializationOptions = _params.initializationOptions as InitializationOptions;
-
-    const additionalFolders = initializationOptions?.additionalScriptRootFolders;
-    if (additionalFolders) {
-        for (let scriptRootPath of additionalFolders) {
-            let uri = decodeURIComponent(scriptRootPath.uri);
-            if (!RootUris.includes(uri)) {
-                Roots.push(URI.parse(scriptRootPath.uri).fsPath);
-                RootUris.push(uri);
+    let remaining = roots.length;
+    for (const {directory} of roots) {
+        const globOptions: IOptions = { cwd: directory, nodir: true, ignore: settings?.scriptIgnorePatterns || [] };
+        glob(scriptGlob, globOptions, (error, files) => {
+            if (error) connection.console.error(error.message);
+            for (const file of files ?? []) {
+                const module = moduleForUri(getFileUri(path.resolve(directory, file)));
+                if (module) LoadQueue.push(module);
             }
+            if (--remaining === 0) TickQueues();
+        });
+        glob('.vscode/templates/*' + templateSuffix, { cwd: directory, nodir: true }, (error, files) => {
+            if (!error) scriptlenses.LoadFileTemplates(files.filter(file => file.endsWith(templateSuffix))
+                .map(file => path.resolve(directory, file)));
+        });
+        // Rider opens documents over LSP; watch unopened scripts too, including external plugins.
+        if (options?.watchScripts && fs.existsSync(directory)) {
+            try {
+                fs.watch(directory, { recursive: true, persistent: false }, (_, relative) => {
+                    if (!relative?.endsWith(suffix)) return;
+                    const file = path.resolve(directory, relative);
+                    updateFromDisk(getFileUri(file), fs.existsSync(file) ? FileChangeType.Changed : FileChangeType.Deleted);
+                }).on('error', e => connection.console.error(e.message));
+            } catch (error) { connection.console.error(String(error)); }
         }
-    }
-
-    connection.console.log("Workspace roots: " + Roots);
-
-    //connection.console.log("RootPath: "+RootPath);
-    //connection.console.log("RootUri: "+RootUri+" from "+_params.rootUri);
-
-    // Initially read and parse all CScript files in the workspace
-    let GlobsRemaining = Roots.length;
-    for (let RootPath of Roots)
-    {
-        let globOptions: IOptions = {
-            ignore: settings?.scriptIgnorePatterns || []
-        };
-        glob(RootPath + "/**/*.as", globOptions, function (err: any, files: any)
-        {
-            for (let file of files)
-            {
-                let uri = getFileUri(file);
-                let asmodule = scriptfiles.GetOrCreateModule(getModuleName(uri), file, uri);
-                LoadQueue.push(asmodule);
-            }
-
-            GlobsRemaining -= 1;
-            if (GlobsRemaining <= 0)
-                TickQueues();
-        });
-
-        // Read templates
-        glob(RootPath+"/.vscode/templates/*.as.template", null, function(err : any, files : any)
-        {
-            scriptlenses.LoadFileTemplates(files);
-        });
     }
 
     setTimeout(DetectUnrealConnectionTimeout, 20000)
@@ -405,7 +386,7 @@ connection.onInitialize((_params): InitializeResult => {
             selectionRangeProvider: true,
             workspaceSymbolProvider: { "resolveProvider": true },
             definitionProvider: true,
-            experimental: { cscriptCppSymbol: true, cscriptNavigation: true, cscriptNativeReferences: true },
+            experimental: { ccscriptCppSymbol: true, ccscriptNavigation: true, ccscriptNativeReferences: true },
             implementationProvider: true,
             referencesProvider: true,
             documentHighlightProvider: true,
@@ -418,14 +399,14 @@ connection.onInitialize((_params): InitializeResult => {
                 resolveProvider: false
             },
             executeCommandProvider: {
-                commands: ["cscript.openAssets", "cscript.createBlueprint", "cscript.editAsset"],
+                commands: ["ccscript.openAssets", "ccscript.createBlueprint", "ccscript.editAsset"],
             },
             codeActionProvider: {
                 resolveProvider: true,
             },
             semanticTokensProvider: {
                 legend: {
-                    tokenTypes: scriptsemantics.SemanticTypeList.map(t => "as_"+t),
+                    tokenTypes: scriptsemantics.SemanticTypeList.map(t => "ccscript_"+t),
                     tokenModifiers: [],
                 },
                 range: false,
@@ -439,6 +420,10 @@ connection.onInitialize((_params): InitializeResult => {
             typeHierarchyProvider: true,
         }
     }
+});
+
+connection.onInitialized(() => {
+    connection.sendNotification('ccscript/scriptRoots', { roots });
 });
 
 function DetectUnrealConnectionTimeout()
@@ -468,6 +453,7 @@ function TickQueues()
     {
         for (let n = 0; n < 200 && LoadQueueIndex < LoadQueue.length; ++n, ++LoadQueueIndex)
         {
+            if (!LoadQueue[LoadQueueIndex].created) continue;
             if (!LoadQueue[LoadQueueIndex].loaded)
                 scriptfiles.UpdateModuleFromDisk(LoadQueue[LoadQueueIndex]);
             ParseQueue.push(LoadQueue[LoadQueueIndex]);
@@ -482,6 +468,7 @@ function TickQueues()
     {
         for (let n = 0; n < 10 && ParseQueueIndex < ParseQueue.length; ++n, ++ParseQueueIndex)
         {
+            if (!ParseQueue[ParseQueueIndex].created) continue;
             if (!ParseQueue[ParseQueueIndex].parsed)
                 scriptfiles.ParseModule(ParseQueue[ParseQueueIndex]);
             PostProcessTypesQueue.push(ParseQueue[ParseQueueIndex]);
@@ -499,6 +486,7 @@ function TickQueues()
         {
             for (let n = 0; n < 50 && PostProcessTypesQueueIndex < PostProcessTypesQueue.length; ++n, ++PostProcessTypesQueueIndex)
             {
+                if (!PostProcessTypesQueue[PostProcessTypesQueueIndex].created) continue;
                 if (!PostProcessTypesQueue[PostProcessTypesQueueIndex].typesPostProcessed)
                     scriptfiles.PostProcessModuleTypes(PostProcessTypesQueue[PostProcessTypesQueueIndex]);
                 ResolveQueue.push(PostProcessTypesQueue[PostProcessTypesQueueIndex]);
@@ -516,6 +504,7 @@ function TickQueues()
         {
             for (let n = 0; n < 20 && ResolveQueueIndex < ResolveQueue.length; ++n, ++ResolveQueueIndex)
             {
+                if (!ResolveQueue[ResolveQueueIndex].created) continue;
                 if (!ResolveQueue[ResolveQueueIndex].resolved)
                 {
                     scriptfiles.ResolveModule(ResolveQueue[ResolveQueueIndex]);
@@ -648,54 +637,50 @@ scriptdiagnostics.OnDiagnosticsChanged( function (uri : string, diagnostics : Ar
     connection.sendDiagnostics({ "uri": uri, "diagnostics": diagnostics });
 });
 
-connection.onDidChangeWatchedFiles((_change) => {
-    for(let change of _change.changes)
-    {
-        let module = scriptfiles.GetOrCreateModule(getModuleName(change.uri), getPathName(change.uri), change.uri);
-        if (module)
-        {
-            if (!module.isOpened)
-                scriptfiles.UpdateModuleFromDisk(module);
-            scriptfiles.ParseModule(module);
-
-            if (CanResolveModules() && ParseQueue.length == 0 && LoadQueue.length == 0)
-            {
-                scriptfiles.PostProcessModuleTypes(module);
-                scriptfiles.ResolveModule(module);
-
-                let alwaysSendDiagnostics = false;
-                if (change.type == FileChangeType.Deleted)
-                    alwaysSendDiagnostics = true;
-                if (change.type == FileChangeType.Created)
-                    alwaysSendDiagnostics = true;
-
-                scriptdiagnostics.UpdateScriptModuleDiagnostics(module, false, alwaysSendDiagnostics);
-            }
-        }
-    }
+connection.onDidChangeWatchedFiles(({ changes }) => {
+    for (const change of changes) updateFromDisk(change.uri, change.type);
 });
 
-function GetAndParseModule(uri : string) : scriptfiles.CScriptModule
+function updateFromDisk(uri: string, type: FileChangeType) {
+    if (type === FileChangeType.Deleted) {
+        const module = scriptfiles.GetModuleByUri(uri);
+        if (!module) return;
+        scriptfiles.RemoveModule(module);
+        scriptdiagnostics.ClearDiagnostics(uri);
+        return;
+    }
+    const module = moduleForUri(uri);
+    if (!module || module.isOpened) return;
+    scriptfiles.UpdateModuleFromDisk(module);
+    scriptfiles.ParseModule(module);
+    if (CanResolveModules() && !ParseQueue.length && !LoadQueue.length) {
+        scriptfiles.PostProcessModuleTypes(module);
+        scriptfiles.ResolveModule(module);
+        scriptdiagnostics.UpdateScriptModuleDiagnostics(module, false, type === FileChangeType.Created);
+    }
+}
+
+function GetAndParseModule(uri : string) : scriptfiles.CCScriptModule
 {
-    let asmodule = scriptfiles.GetModuleByUri(uri);
-    if (!asmodule)
+    let scriptModule = scriptfiles.GetModuleByUri(uri);
+    if (!scriptModule)
         return null;
 
-    scriptfiles.LoadAndParseModule(asmodule);
+    scriptfiles.LoadAndParseModule(scriptModule);
     if (CanResolveModules())
     {
-        scriptfiles.PostProcessModuleTypes(asmodule);
-        scriptfiles.ResolveModule(asmodule);
+        scriptfiles.PostProcessModuleTypes(scriptModule);
+        scriptfiles.ResolveModule(scriptModule);
     }
-    return asmodule;
+    return scriptModule;
 }
 
 connection.onCompletion((_textDocumentPosition: TextDocumentPositionParams): CompletionItem[] => {
-    let asmodule = GetAndParseModule(_textDocumentPosition.textDocument.uri);
-    if (!asmodule)
+    let scriptModule = GetAndParseModule(_textDocumentPosition.textDocument.uri);
+    if (!scriptModule)
         return null;
     // let startTime = performance.now();
-    let completions = parsedcompletion.Complete(asmodule, _textDocumentPosition.position);
+    let completions = parsedcompletion.Complete(scriptModule, _textDocumentPosition.position);
     // let endTime = performance.now();
     // console.log("Generating completion took "+(endTime - startTime)+" ms");
     return completions;
@@ -710,55 +695,55 @@ connection.onCompletionResolve((item: CompletionItem): CompletionItem => {
 });
 
 connection.onSignatureHelp((_textDocumentPosition: TextDocumentPositionParams): SignatureHelp => {
-    let asmodule = GetAndParseModule(_textDocumentPosition.textDocument.uri);
-    if (!asmodule)
+    let scriptModule = GetAndParseModule(_textDocumentPosition.textDocument.uri);
+    if (!scriptModule)
         return null;
-    let help = parsedcompletion.Signature(asmodule, _textDocumentPosition.position);
+    let help = parsedcompletion.Signature(scriptModule, _textDocumentPosition.position);
     return help;
 });
 
 connection.onDefinition((_textDocumentPosition: TextDocumentPositionParams): Definition | null => {
-    let asmodule = GetAndParseModule(_textDocumentPosition.textDocument.uri);
-    if (!asmodule)
+    let scriptModule = GetAndParseModule(_textDocumentPosition.textDocument.uri);
+    if (!scriptModule)
         return null;
-    if (!asmodule.resolved)
+    if (!scriptModule.resolved)
         return null;
-    let definitions = scriptsymbols.GetDefinition(asmodule, _textDocumentPosition.position);
+    let definitions = scriptsymbols.GetDefinition(scriptModule, _textDocumentPosition.position);
     if (definitions && definitions.length == 1)
         return definitions[0];
     return definitions;
 });
 
-connection.onRequest("cscript/cppSymbol", (params: TextDocumentPositionParams) => {
-    const asmodule = GetAndParseModule(params.textDocument.uri);
-    if (!asmodule || !asmodule.resolved) return null;
-    const symbol = scriptsymbols.GetCppSymbolInfo(asmodule, params.position);
+connection.onRequest("ccscript/cppSymbol", (params: TextDocumentPositionParams) => {
+    const scriptModule = GetAndParseModule(params.textDocument.uri);
+    if (!scriptModule || !scriptModule.resolved) return null;
+    const symbol = scriptsymbols.GetCppSymbolInfo(scriptModule, params.position);
     if (symbol) symbol.canNavigateViaUnreal = symbol.canNavigateViaUnreal && !!unreal && !unreal.destroyed;
     return symbol;
 });
 
 // A single semantic pass and round trip for script and native navigation.
-connection.onRequest("cscript/navigation", (params: TextDocumentPositionParams) => {
-    const asmodule = GetAndParseModule(params.textDocument.uri);
-    if (!asmodule?.resolved) return null;
-    const definitions = scriptsymbols.GetDefinition(asmodule, params.position) || [];
-    const symbol = definitions.length ? null : scriptsymbols.GetCppSymbolInfo(asmodule, params.position);
+connection.onRequest("ccscript/navigation", (params: TextDocumentPositionParams) => {
+    const scriptModule = GetAndParseModule(params.textDocument.uri);
+    if (!scriptModule?.resolved) return null;
+    const definitions = scriptsymbols.GetDefinition(scriptModule, params.position) || [];
+    const symbol = definitions.length ? null : scriptsymbols.GetCppSymbolInfo(scriptModule, params.position);
     if (symbol) symbol.canNavigateViaUnreal = symbol.canNavigateViaUnreal && !!unreal && !unreal.destroyed;
     return { definitions, symbol };
 });
 
-connection.onRequest("cscript/nativeReferences", async (params: { names: string[], cppName: string }, token) => {
-    if (LoadQueue.length) throw new ResponseError(-32801, "CScript workspace is still loading");
+connection.onRequest("ccscript/nativeReferences", async (params: { names: string[], cppName: string }, token) => {
+    if (LoadQueue.length) throw new ResponseError(-32801, "CCScript workspace is still loading");
     return FindNativeReferences(params.names, params.cppName, () => token.isCancellationRequested);
 });
 
 connection.onImplementation((_textDocumentPosition: TextDocumentPositionParams): Definition | null => {
-    let asmodule = GetAndParseModule(_textDocumentPosition.textDocument.uri);
-    if (!asmodule)
+    let scriptModule = GetAndParseModule(_textDocumentPosition.textDocument.uri);
+    if (!scriptModule)
         return null;
-    if (!asmodule.resolved)
+    if (!scriptModule.resolved)
         return null;
-    let definitions = scriptsymbols.GetDefinition(asmodule, _textDocumentPosition.position);
+    let definitions = scriptsymbols.GetDefinition(scriptModule, _textDocumentPosition.position);
     if (definitions && definitions.length != 0)
     {
         if (definitions.length == 1)
@@ -766,7 +751,7 @@ connection.onImplementation((_textDocumentPosition: TextDocumentPositionParams):
         return definitions;
     }
 
-    let cppSymbol = scriptsymbols.GetCppSymbol(asmodule, _textDocumentPosition.position);
+    let cppSymbol = scriptsymbols.GetCppSymbol(scriptModule, _textDocumentPosition.position);
     if (cppSymbol)
     {
         // the unreal editor with the type and symbol we've resolved that we want.
@@ -778,19 +763,19 @@ connection.onImplementation((_textDocumentPosition: TextDocumentPositionParams):
 });
 
 connection.onHover((_textDocumentPosition: TextDocumentPositionParams): Hover => {
-    let asmodule = GetAndParseModule(_textDocumentPosition.textDocument.uri);
-    if (!asmodule)
+    let scriptModule = GetAndParseModule(_textDocumentPosition.textDocument.uri);
+    if (!scriptModule)
         return null;
-    if (!asmodule.resolved)
+    if (!scriptModule.resolved)
         return null;
-    return scriptsymbols.GetHover(asmodule, _textDocumentPosition.position);
+    return scriptsymbols.GetHover(scriptModule, _textDocumentPosition.position);
 });
 
 connection.onDocumentSymbol((_params : DocumentSymbolParams) : DocumentSymbol[] => {
-    let asmodule = GetAndParseModule(_params.textDocument.uri);
-    if (!asmodule)
+    let scriptModule = GetAndParseModule(_params.textDocument.uri);
+    if (!scriptModule)
         return null;
-    return scriptsymbols.DocumentSymbols(asmodule);
+    return scriptsymbols.DocumentSymbols(scriptModule);
 });
 
 connection.onWorkspaceSymbol((_params : WorkspaceSymbolParams) : WorkspaceSymbol[] => {
@@ -881,14 +866,14 @@ connection.onCodeLens(function (params : CodeLensParams) : CodeLens[]
 {
     if (!CanResolveModules())
         return null;
-    let asmodule = scriptfiles.GetModuleByUri(params.textDocument.uri);
-    if (!asmodule)
+    let scriptModule = scriptfiles.GetModuleByUri(params.textDocument.uri);
+    if (!scriptModule)
         return null;
 
-    scriptfiles.LoadAndParseModule(asmodule);
-    scriptfiles.PostProcessModuleTypes(asmodule);
-    scriptfiles.ResolveModule(asmodule);
-    return scriptlenses.ComputeCodeLenses(asmodule);
+    scriptfiles.LoadAndParseModule(scriptModule);
+    scriptfiles.PostProcessModuleTypes(scriptModule);
+    scriptfiles.ResolveModule(scriptModule);
+    return scriptlenses.ComputeCodeLenses(scriptModule);
 })
 
 connection.onCodeLensResolve(function (lens : CodeLens) : CodeLens{
@@ -897,7 +882,7 @@ connection.onCodeLensResolve(function (lens : CodeLens) : CodeLens{
 
 connection.onExecuteCommand(function (params : ExecuteCommandParams)
 {
-    if (params.command == "cscript.openAssets")
+    if (params.command == "ccscript.openAssets")
     {
         if (params.arguments && params.arguments[0])
         {
@@ -914,7 +899,7 @@ connection.onExecuteCommand(function (params : ExecuteCommandParams)
                 connection.window.showErrorMessage("Cannot open asset: not connected to unreal editor.");
         }
     }
-    else if (params.command == "cscript.editAsset")
+    else if (params.command == "ccscript.editAsset")
     {
         if (params.arguments && params.arguments[0])
         {
@@ -925,7 +910,7 @@ connection.onExecuteCommand(function (params : ExecuteCommandParams)
                 connection.window.showErrorMessage("Cannot edit asset: not connected to unreal editor.");
         }
     }
-    else if (params.command == "cscript.createBlueprint")
+    else if (params.command == "ccscript.createBlueprint")
     {
         if (params.arguments && params.arguments[0])
         {
@@ -940,13 +925,13 @@ connection.onExecuteCommand(function (params : ExecuteCommandParams)
 
 connection.onCodeAction(function (params : CodeActionParams) : Array<CodeAction>
 {
-    let asmodule = GetAndParseModule(params.textDocument.uri);
-    if (!asmodule)
+    let scriptModule = GetAndParseModule(params.textDocument.uri);
+    if (!scriptModule)
         return null;
-    if (!asmodule.resolved)
+    if (!scriptModule.resolved)
         return null;
 
-    return scriptactions.GetCodeActions(asmodule, params.range, params.context.diagnostics);
+    return scriptactions.GetCodeActions(scriptModule, params.range, params.context.diagnostics);
 });
 
 connection.onCodeActionResolve(function (action : CodeAction) : CodeAction
@@ -954,13 +939,13 @@ connection.onCodeActionResolve(function (action : CodeAction) : CodeAction
     let data = action.data as any;
     if (!data || !data.uri)
         return action;
-    let asmodule = GetAndParseModule(data.uri);
-    if (!asmodule)
+    let scriptModule = GetAndParseModule(data.uri);
+    if (!scriptModule)
         return action;
-    if (!asmodule.resolved)
+    if (!scriptModule.resolved)
         return action;
 
-    return scriptactions.ResolveCodeAction(asmodule, action, data);
+    return scriptactions.ResolveCodeAction(scriptModule, action, data);
 });
 
 async function ReplaceScriptAssetDefinition(assetName : string, assetContent : Array<string>)
@@ -993,7 +978,7 @@ async function ReplaceScriptAssetDefinition(assetName : string, assetContent : A
     {
         const result = await connection.workspace.applyEdit(edit);
         if (result.applied)
-            connection.sendNotification("cscript/wantSave", [asset.module.displayUri]);
+            connection.sendNotification("ccscript/wantSave", [asset.module.displayUri]);
         else
             connection.window.showErrorMessage("Cannot update asset: " + (result.failureReason || "the editor rejected the edit."));
     }
@@ -1003,16 +988,16 @@ async function ReplaceScriptAssetDefinition(assetName : string, assetContent : A
     }
 }
 
-function TryResolveSymbols(asmodule : scriptfiles.CScriptModule) : SemanticTokens | null
+function TryResolveSymbols(scriptModule : scriptfiles.CCScriptModule) : SemanticTokens | null
 {
     if (CanResolveModules())
     {
-        if (!asmodule)
+        if (!scriptModule)
             return null;
-        scriptfiles.LoadAndParseModule(asmodule);
-        scriptfiles.PostProcessModuleTypes(asmodule);
-        scriptfiles.ResolveModule(asmodule);
-        return scriptsemantics.HighlightSymbols(asmodule);
+        scriptfiles.LoadAndParseModule(scriptModule);
+        scriptfiles.PostProcessModuleTypes(scriptModule);
+        scriptfiles.ResolveModule(scriptModule);
+        return scriptsemantics.HighlightSymbols(scriptModule);
     }
     else
     {
@@ -1022,13 +1007,13 @@ function TryResolveSymbols(asmodule : scriptfiles.CScriptModule) : SemanticToken
 
 function WaitForResolveSymbols(params : SemanticTokensParams) : SemanticTokens | Thenable<SemanticTokens>
 {
-    let asmodule = scriptfiles.GetModuleByUri(params.textDocument.uri);
-    let result = TryResolveSymbols(asmodule);
+    let scriptModule = scriptfiles.GetModuleByUri(params.textDocument.uri);
+    let result = TryResolveSymbols(scriptModule);
     if (result)
         return result;
 
     function timerFunc(resolve : any, reject : any, triesLeft : number) {
-        let result = TryResolveSymbols(asmodule);
+        let result = TryResolveSymbols(scriptModule);
         if (result)
             return resolve(result);
         setTimeout(function() { timerFunc(resolve, reject, triesLeft-1); }, 100);
@@ -1045,11 +1030,11 @@ connection.languages.semanticTokens.onDelta(function (params : SemanticTokensDel
     if (!CanResolveModules())
         return WaitForResolveSymbols(params);
 
-    let asmodule = scriptfiles.GetModuleByUri(params.textDocument.uri);
-    scriptfiles.LoadAndParseModule(asmodule);
-    scriptfiles.PostProcessModuleTypes(asmodule);
-    scriptfiles.ResolveModule(asmodule);
-    let delta = scriptsemantics.HighlightSymbolsDelta(asmodule, params.previousResultId);
+    let scriptModule = scriptfiles.GetModuleByUri(params.textDocument.uri);
+    scriptfiles.LoadAndParseModule(scriptModule);
+    scriptfiles.PostProcessModuleTypes(scriptModule);
+    scriptfiles.ResolveModule(scriptModule);
+    let delta = scriptsemantics.HighlightSymbolsDelta(scriptModule, params.previousResultId);
     return delta;
 });
 
@@ -1058,44 +1043,20 @@ connection.languages.semanticTokens.on(function(params : SemanticTokensParams) :
     return WaitForResolveSymbols(params);
 });
 
-function getPathName(uri : string) : string
-{
-    let pathname = decodeURIComponent(uri.replace("file://", "")).replace(/\//g, "\\");
-    if(pathname.startsWith("\\"))
-        pathname = pathname.substr(1);
-
-    return pathname;
-}
-
 function getFileUri(pathname : string) : string
 {
     return pathToFileURL(pathname).href;
 }
 
-function getModuleName(uri : string) : string
-{
-    let modulename = decodeURIComponent(uri);
-
-    // This assumes all relative paths are globally unique.
-    for (let rootUri of RootUris) {
-        // Rider and vscode-uri use different casing for Windows drive letters.
-        // Match using the same identity rules as the module URI database.
-        const root = rootUri.replace(/\/$/, "") + "/";
-        if (modulename.toLowerCase().startsWith(root.toLowerCase())) {
-            modulename = modulename.slice(root.length);
-            break;
-        }
-    }
-    modulename = modulename.replace(".as", "");
-    modulename = modulename.replace(/\//g, ".");
-
-    if (modulename[0] == '.')
-        modulename = modulename.substr(1);
-
-    return modulename;
+function moduleForUri(uri: string): scriptfiles.CCScriptModule | undefined {
+    const parsed = URI.parse(uri);
+    if (parsed.scheme !== 'file') return;
+    const file = parsed.fsPath;
+    const name = moduleName(roots, file);
+    return name ? scriptfiles.GetOrCreateModule(name, file, uri) : undefined;
 }
 
-connection.onRequest("cscript/getAPI", (root : string) : any => {
+connection.onRequest("ccscript/getAPI", (root : string) : any => {
     if (typedb.HasTypesFromUnreal())
         return api_docs.GetAPIList(root);
 
@@ -1111,7 +1072,7 @@ connection.onRequest("cscript/getAPI", (root : string) : any => {
     return promise;
 });
 
-connection.onRequest("cscript/getAPISearch", (filter : string) : any => {
+connection.onRequest("ccscript/getAPISearch", (filter : string) : any => {
     if (typedb.HasTypesFromUnreal())
         return api_docs.GetAPISearch(filter);
 
@@ -1127,7 +1088,7 @@ connection.onRequest("cscript/getAPISearch", (filter : string) : any => {
     return promise;
 });
 
-connection.onRequest("cscript/getAPIDetails", (root : any) : any => {
+connection.onRequest("ccscript/getAPIDetails", (root : any) : any => {
     if (typedb.HasTypesFromUnreal())
         return api_docs.GetAPIDetails(root);
 
@@ -1144,41 +1105,41 @@ connection.onRequest("cscript/getAPIDetails", (root : any) : any => {
 });
 
 connection.languages.inlineValue.on(function (params : InlineValueParams) : Array<InlineValue> {
-    let asmodule = GetAndParseModule(params.textDocument.uri);
-    if (!asmodule)
+    let scriptModule = GetAndParseModule(params.textDocument.uri);
+    if (!scriptModule)
         return null;
-    if (!asmodule.resolved)
+    if (!scriptModule.resolved)
         return null;
-    return inlinevalues.ProvideInlineValues(asmodule, params.context.stoppedLocation.start);
+    return inlinevalues.ProvideInlineValues(scriptModule, params.context.stoppedLocation.start);
 });
 
-function TriggerThrottledModuleParse(asmodule : scriptfiles.CScriptModule)
+function TriggerThrottledModuleParse(scriptModule : scriptfiles.CCScriptModule)
 {
-    if (!asmodule.parseDelay)
+    if (!scriptModule.parseDelay)
     {
         // We don't parse because of didChange more than ten times per second,
         // so we don't end up with a giant backlog of parses.
-        scriptfiles.LoadAndParseModule(asmodule);
+        scriptfiles.LoadAndParseModule(scriptModule);
         if (CanResolveModules() && ParseQueue.length == 0 && LoadQueue.length == 0)
         {
-            scriptfiles.PostProcessModuleTypes(asmodule);
-            scriptfiles.ResolveModule(asmodule);
-            scriptdiagnostics.UpdateScriptModuleDiagnostics(asmodule);
+            scriptfiles.PostProcessModuleTypes(scriptModule);
+            scriptfiles.ResolveModule(scriptModule);
+            scriptdiagnostics.UpdateScriptModuleDiagnostics(scriptModule);
         }
 
-        asmodule.parseDelay = setTimeout(function() {
-            asmodule.parseDelay = null;
+        scriptModule.parseDelay = setTimeout(function() {
+            scriptModule.parseDelay = null;
 
-            if (asmodule.parseAfterDelay)
+            if (scriptModule.parseAfterDelay)
             {
-                asmodule.parseAfterDelay = false;
-                TriggerThrottledModuleParse(asmodule);
+                scriptModule.parseAfterDelay = false;
+                TriggerThrottledModuleParse(scriptModule);
             }
         }, 100);
     }
     else
     {
-        asmodule.parseAfterDelay = true;
+        scriptModule.parseAfterDelay = true;
     }
 }
 
@@ -1190,17 +1151,16 @@ connection.onDidChangeTextDocument((params) => {
         return;
 
     let uri = params.textDocument.uri;
-    let modulename = getModuleName(uri);
+    const scriptModule = moduleForUri(uri);
+    if (!scriptModule) return;
+    if (!scriptModule.loaded)
+        scriptfiles.UpdateModuleFromDisk(scriptModule);
+    scriptfiles.UpdateModuleFromContentChanges(scriptModule, params.contentChanges);
+    TriggerThrottledModuleParse(scriptModule);
 
-    let asmodule = scriptfiles.GetOrCreateModule(modulename, getPathName(uri), uri);
-    if (!asmodule.loaded)
-        scriptfiles.UpdateModuleFromDisk(asmodule);
-    scriptfiles.UpdateModuleFromContentChanges(asmodule, params.contentChanges);
-    TriggerThrottledModuleParse(asmodule);
-
-    if (asmodule.lastEditStart != -1 && parsedcompletion.GetCompletionSettings().correctFloatLiteralsWhenExpectingDoublePrecision)
+    if (scriptModule.lastEditStart != -1 && parsedcompletion.GetCompletionSettings().correctFloatLiteralsWhenExpectingDoublePrecision)
     {
-        let floatPromise = parsedcompletion.HandleFloatLiteralHelper(asmodule);
+        let floatPromise = parsedcompletion.HandleFloatLiteralHelper(scriptModule);
         if (floatPromise)
         {
             floatPromise.then(
@@ -1216,32 +1176,31 @@ connection.onDidChangeTextDocument((params) => {
 connection.onDidOpenTextDocument(function (params : DidOpenTextDocumentParams)
 {
     let uri = params.textDocument.uri;
-    let modulename = getModuleName(uri);
-
-    let asmodule = scriptfiles.GetOrCreateModule(modulename, getPathName(uri), uri);
-    asmodule.isOpened = true;
-    scriptfiles.UpdateModuleFromContent(asmodule, params.textDocument.text);
-    scriptfiles.LoadAndParseModule(asmodule);
+    const scriptModule = moduleForUri(uri);
+    if (!scriptModule) return;
+    scriptModule.isOpened = true;
+    scriptfiles.UpdateModuleFromContent(scriptModule, params.textDocument.text);
+    scriptfiles.LoadAndParseModule(scriptModule);
     if (CanResolveModules() && ParseQueue.length == 0 && LoadQueue.length == 0)
     {
-        scriptfiles.PostProcessModuleTypes(asmodule);
-        scriptfiles.ResolveModule(asmodule);
-        scriptdiagnostics.UpdateScriptModuleDiagnostics(asmodule);
+        scriptfiles.PostProcessModuleTypes(scriptModule);
+        scriptfiles.ResolveModule(scriptModule);
+        scriptdiagnostics.UpdateScriptModuleDiagnostics(scriptModule);
     }
 });
 
 connection.onDidCloseTextDocument(function (params : DidCloseTextDocumentParams)
 {
-    let asmodule = scriptfiles.GetModuleByUri(params.textDocument.uri);
-    if (asmodule)
-        asmodule.isOpened = false;
+    let scriptModule = scriptfiles.GetModuleByUri(params.textDocument.uri);
+    if (scriptModule)
+        scriptModule.isOpened = false;
 });
 
 connection.onDidChangeConfiguration(function (change : DidChangeConfigurationParams)
 {
     let settingsObject = change.settings as any;
-    if (settingsObject?.CScript)
-        ApplyConfiguration(settingsObject.CScript);
+    if (settingsObject?.CCScript)
+        ApplyConfiguration(settingsObject.CCScript);
 });
 
 connection.onFoldingRanges(params => {
@@ -1316,16 +1275,16 @@ function ApplyConfiguration(overrides: any)
     projectCodeGenerationSettings.generators = settings.projectCodeGeneration.generators;
 }
 
-function TryResolveInlayHints(asmodule : scriptfiles.CScriptModule, range : Range) : Array<InlayHint> | null
+function TryResolveInlayHints(scriptModule : scriptfiles.CCScriptModule, range : Range) : Array<InlayHint> | null
 {
     if (CanResolveModules())
     {
-        if (!asmodule)
+        if (!scriptModule)
             return null;
-        scriptfiles.LoadAndParseModule(asmodule);
-        scriptfiles.PostProcessModuleTypes(asmodule);
-        scriptfiles.ResolveModule(asmodule);
-        return inlayhints.GetInlayHintsForRange(asmodule, range);
+        scriptfiles.LoadAndParseModule(scriptModule);
+        scriptfiles.PostProcessModuleTypes(scriptModule);
+        scriptfiles.ResolveModule(scriptModule);
+        return inlayhints.GetInlayHintsForRange(scriptModule, range);
     }
     else
     {
@@ -1335,13 +1294,13 @@ function TryResolveInlayHints(asmodule : scriptfiles.CScriptModule, range : Rang
 
 function WaitForInlayHints(uri : string, range : Range) : Array<InlayHint> | Thenable<Array<InlayHint>>
 {
-    let asmodule = scriptfiles.GetModuleByUri(uri);
-    let result = TryResolveInlayHints(asmodule, range);
+    let scriptModule = scriptfiles.GetModuleByUri(uri);
+    let result = TryResolveInlayHints(scriptModule, range);
     if (result)
         return result;
 
     function timerFunc(resolve : any, reject : any, triesLeft : number) {
-        let result = TryResolveInlayHints(asmodule, range);
+        let result = TryResolveInlayHints(scriptModule, range);
         if (result)
             return resolve(result);
         setTimeout(function() { timerFunc(resolve, reject, triesLeft-1); }, 100);
@@ -1361,35 +1320,35 @@ connection.languages.inlayHint.on(function (params : InlayHintParams) : Array<In
 
 connection.onDocumentColor(function (params : DocumentColorParams) : ColorInformation[]
 {
-    let asmodule = GetAndParseModule(params.textDocument.uri);
-    if (!asmodule)
+    let scriptModule = GetAndParseModule(params.textDocument.uri);
+    if (!scriptModule)
         return null;
-    if (!asmodule.resolved)
+    if (!scriptModule.resolved)
         return null;
 
-    return colorpicker.ProvideDocumentColors(asmodule);
+    return colorpicker.ProvideDocumentColors(scriptModule);
 });
 
 connection.onColorPresentation(function(params : ColorPresentationParams) : ColorPresentation[]
 {
-    let asmodule = GetAndParseModule(params.textDocument.uri);
-    if (!asmodule)
+    let scriptModule = GetAndParseModule(params.textDocument.uri);
+    if (!scriptModule)
         return null;
-    if (!asmodule.resolved)
+    if (!scriptModule.resolved)
         return null;
 
-    return colorpicker.ProvideColorPresentations(asmodule, params.range, params.color);
+    return colorpicker.ProvideColorPresentations(scriptModule, params.range, params.color);
 });
 
 connection.languages.typeHierarchy.onPrepare(function (params : TypeHierarchyPrepareParams) : TypeHierarchyItem[]
 {
-    let asmodule = GetAndParseModule(params.textDocument.uri);
-    if (!asmodule)
+    let scriptModule = GetAndParseModule(params.textDocument.uri);
+    if (!scriptModule)
         return null;
-    if (!asmodule.resolved)
+    if (!scriptModule.resolved)
         return null;
 
-    return typehierarchy.PrepareTypeHierarchy(asmodule, params.position);
+    return typehierarchy.PrepareTypeHierarchy(scriptModule, params.position);
 });
 
 connection.languages.typeHierarchy.onSupertypes(function (params : TypeHierarchySupertypesParams) : TypeHierarchyItem[]

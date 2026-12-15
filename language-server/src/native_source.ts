@@ -1,14 +1,14 @@
-import * as scripts from './cscript_parser';
+import * as scripts from './ccscript_parser';
 import * as db from './database';
 import { Position } from 'vscode-languageserver';
 
 /** Source hints are checked against indexed C++ declarations, never sent to the UE bridge. */
-export function GetSourceCppSymbolInfo(module: scripts.CScriptModule, position: Position)
+export function GetSourceCppSymbolInfo(module: scripts.CCScriptModule, position: Position)
 {
     const offset = module.getOffset(position);
     const symbol = module.getSymbolAtOrBefore(offset);
-    if (symbol && symbol.type != scripts.CScriptSymbolType.UnknownError
-        && symbol.type != scripts.CScriptSymbolType.Namespace) return null;
+    if (symbol && symbol.type != scripts.CCScriptSymbolType.UnknownError
+        && symbol.type != scripts.CCScriptSymbolType.Namespace) return null;
     const statement = module.getStatementAt(offset);
     const scope = module.getScopeAt(offset);
     if (!statement?.ast || !scope) return null;
@@ -90,7 +90,7 @@ export function GetSourceCppSymbolInfo(module: scripts.CScriptModule, position: 
     const isType = nodes.some(node => node.type == scripts.node_types.Typename)
         || nodes.some(node => node.superclass === token);
     if (isType) {
-        // An CScript declaration stays an CScript target, even if it inherits a native class.
+        // An CCScript declaration stays an CCScript target, even if it inherits a native class.
         const type = db.LookupType(scope.getNamespace(), token.value);
         if (type?.declaredModule || type?.isPrimitive) return null;
         return candidate(token.value.split('<', 1)[0], 'type', name);

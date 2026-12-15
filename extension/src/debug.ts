@@ -14,8 +14,7 @@ import {
 import { DebugProtocol } from 'vscode-debugprotocol';
 import { basename } from 'path';
 import * as vscode from 'vscode';
-import * as path from 'path';
-import * as fs from 'fs';
+import { moduleName as scriptModule, scriptRoots, sourcePath as resolveSource } from '../../shared/scripts';
 
 import * as unreal from './unreal-debugclient';
 
@@ -28,13 +27,13 @@ interface LaunchRequestArguments extends DebugProtocol.LaunchRequestArguments {
     hostname?: string;
 }
 
-interface CScriptBreakpoint
+interface CCScriptBreakpoint
 {
     id : number;
     line : number;
 }
 
-interface CScriptDebugVariable
+interface CCScriptDebugVariable
 {
     name : string,
     value : string,
@@ -44,29 +43,29 @@ interface CScriptDebugVariable
     bHasMembers : boolean
 }
 
-interface CScriptDataBreakpoint
+interface CCScriptDataBreakpoint
 {
     id: number,
-    variable: CScriptDebugVariable
+    variable: CCScriptDebugVariable
 }
 
-export class CScriptDebugSession extends LoggingDebugSession
+export class CCScriptDebugSession extends LoggingDebugSession
 {
     // we don't support multiple threads, so we can use a hardcoded ID for the default thread
     private static THREAD_ID = 1;
 
     private static SUPPORTED_DATA_BREAKPOINT_COUNT = 4;
 
-    private breakpoints = new Map<string, CScriptBreakpoint[]>();
-    private dataBreakpoints = new Map<string, CScriptDataBreakpoint>();
+    private breakpoints = new Map<string, CCScriptBreakpoint[]>();
+    private dataBreakpoints = new Map<string, CCScriptDataBreakpoint>();
     private nextBreakpointId = 1;
 
-    private variableStore = new Map<string, CScriptDebugVariable>();
+    private variableStore = new Map<string, CCScriptDebugVariable>();
     private _variableHandles = new Handles<string>();
 
     private _configurationDone = new Subject();
 
-    private _rootPaths = this.gatherRootPaths();
+    private readonly roots = scriptRoots((vscode.workspace.workspaceFolders ?? []).map(folder => folder.uri.fsPath));
 
     hostname = "127.0.0.1";
     port = 27099;
@@ -74,7 +73,7 @@ export class CScriptDebugSession extends LoggingDebugSession
     // Version of this debug adapter.
     debugAdapterVersion = 2;
 
-    // Version of the Unreal CScript Debug Server we attach to.
+    // Version of the Unreal CCScript Debug Server we attach to.
     // Received during the DebugServerVersion event
     debugServerVersion = 0;
 
@@ -84,7 +83,7 @@ export class CScriptDebugSession extends LoggingDebugSession
      */
     public constructor()
     {
-        super("cscript-debug");
+        super("ccscript-debug");
 
         this.setDebuggerLinesStartAt1(true);
         this.setDebuggerColumnsStartAt1(true);
@@ -158,7 +157,7 @@ export class CScriptDebugSession extends LoggingDebugSession
 
     protected customRequest(command: string, response: DebugProtocol.Response, args: any, request?: DebugProtocol.Request) : void
     {
-        if (command == "cscript/stopPIE")
+        if (command == "ccscript/stopPIE")
         {
             unreal.sendStopPIE();
             response.success = true;
@@ -224,8 +223,9 @@ export class CScriptDebugSession extends LoggingDebugSession
             if (breakpointList.length != 0)
             {
                 const debugPath = this.convertClientPathToDebugger(clientPath);
-                const moduleName = this.GetModuleNameForFilepath(debugPath);
+                const moduleName = scriptModule(this.roots, debugPath);
 
+                if (!moduleName) continue;
                 unreal.clearBreakpoints(debugPath, moduleName);
 
                 for(let breakpoint of breakpointList)
@@ -243,19 +243,19 @@ export class CScriptDebugSession extends LoggingDebugSession
 
     protected disconnectRequest(response: DebugProtocol.DisconnectResponse, args: DebugProtocol.DisconnectArguments): void
     {
-        unreal.sendStopDebugging();
+        if (unreal.connected) unreal.sendStopDebugging();
         unreal.disconnect();
         this.clearAllDataBreakpoints();
 
         this.sendResponse(response);
     }
 
-    protected getBreakpointList(path : string) : Array<CScriptBreakpoint>
+    protected getBreakpointList(path : string) : Array<CCScriptBreakpoint>
     {
         let breakpointList = this.breakpoints.get(path);
         if(!breakpointList)
         {
-            breakpointList = new Array<CScriptBreakpoint>();
+            breakpointList = new Array<CCScriptBreakpoint>();
             this.breakpoints.set(path, breakpointList);
         }
         return breakpointList;
@@ -263,14 +263,19 @@ export class CScriptDebugSession extends LoggingDebugSession
 
     protected setBreakPointsRequest(response: DebugProtocol.SetBreakpointsResponse, args: DebugProtocol.SetBreakpointsArguments) : void
     {
-        const clientLines = args.lines || [];
+        const clientLines = args.breakpoints?.map(bp => bp.line) ?? args.lines ?? [];
         const clientPath = <string>args.source.path;
         const debugPath = this.convertClientPathToDebugger(clientPath);
-        const moduleName = this.GetModuleNameForFilepath(debugPath);
+        const moduleName = scriptModule(this.roots, debugPath);
 
+        if (!moduleName) {
+            response.body = { breakpoints: clientLines.map(line => ({ verified: false, line, message: "Outside CCScript roots" })) };
+            this.sendResponse(response);
+            return;
+        }
         let clientBreakpoints = new Array<DebugProtocol.Breakpoint>();
         let oldBreakpointList = this.getBreakpointList(clientPath);
-        let breakpointList = new Array<CScriptBreakpoint>();
+        let breakpointList = new Array<CCScriptBreakpoint>();
 
         if(unreal.connected)
             unreal.clearBreakpoints(debugPath, moduleName);
@@ -294,7 +299,7 @@ export class CScriptDebugSession extends LoggingDebugSession
             }
             clientBreakpoints.push(clientBreak);
 
-            let breakpoint = <CScriptBreakpoint> { id: clientBreak.id, line: line };
+            let breakpoint = <CCScriptBreakpoint> { id: clientBreak.id, line: line };
             breakpointList.push(breakpoint);
 
             if(unreal.connected)
@@ -406,7 +411,7 @@ export class CScriptDebugSession extends LoggingDebugSession
         // runtime supports now threads so just return a default thread.
         response.body = {
             threads: [
-                new Thread(CScriptDebugSession.THREAD_ID, "Unreal Editor")
+                new Thread(CCScriptDebugSession.THREAD_ID, "Unreal Editor")
             ]
         };
         this.sendResponse(response);
@@ -443,6 +448,7 @@ export class CScriptDebugSession extends LoggingDebugSession
             if (this.debugServerVersion > 0)
             {
                 moduleName = msg.readString();
+                sourcePath = resolveSource(this.roots, sourcePath, moduleName);
             }
 
             let frame : StackFrame = null;
@@ -463,8 +469,7 @@ export class CScriptDebugSession extends LoggingDebugSession
                     previousSourceLine = line;
                     previousSourcePath = sourcePath;
 
-                    const absoluteSourcePath = this.debugServerVersion > 0 ? this.resolvePathsToSourcePath(sourcePath, moduleName) : sourcePath;
-                    frame = new StackFrame(i, name, this.createSource(absoluteSourcePath), line, 1);
+                    frame = new StackFrame(i, name, this.createSource(sourcePath), line, 1);
                 }
             }
             else
@@ -492,28 +497,6 @@ export class CScriptDebugSession extends LoggingDebugSession
 
             this.sendResponse(response);
         }
-    }
-
-    private resolvePathsToSourcePath(sourcePath : string, moduleName : string) : string
-    {
-        if (fs.existsSync(sourcePath))
-        {
-            return sourcePath;
-        }
-
-        let relativeFilename = moduleName.split(".").join(path.sep);
-        relativeFilename += ".as";
-
-        for (let root of this._rootPaths)
-        {
-            let absoluteFilename = root + path.sep + relativeFilename;
-            if (fs.existsSync(absoluteFilename))
-            {
-                return absoluteFilename;
-            }
-        }
-
-        return sourcePath;
     }
 
     protected scopesRequest(response: DebugProtocol.ScopesResponse, args: DebugProtocol.ScopesArguments) : void
@@ -571,7 +554,7 @@ export class CScriptDebugSession extends LoggingDebugSession
         let count = msg.readInt();
         for(let i = 0; i < count; ++i)
         {
-            let debugVariable : CScriptDebugVariable = {
+            let debugVariable : CCScriptDebugVariable = {
                 name: msg.readString(),
                 value: msg.readString(),
                 type: msg.readString(),
@@ -646,7 +629,7 @@ export class CScriptDebugSession extends LoggingDebugSession
 
     protected receiveContinued()
     {
-        this.sendEvent(new ContinuedEvent(CScriptDebugSession.THREAD_ID));
+        this.sendEvent(new ContinuedEvent(CCScriptDebugSession.THREAD_ID));
     }
 
     protected receiveClosed()
@@ -670,12 +653,12 @@ export class CScriptDebugSession extends LoggingDebugSession
         if(Text.length != 0 && Reason == 'exception')
         {
             this.previousException = Text;
-            this.sendEvent(new StoppedEvent(Reason, CScriptDebugSession.THREAD_ID, Text));
+            this.sendEvent(new StoppedEvent(Reason, CCScriptDebugSession.THREAD_ID, Text));
         }
         else
         {
             this.previousException = null;
-            this.sendEvent(new StoppedEvent(Reason, CScriptDebugSession.THREAD_ID));
+            this.sendEvent(new StoppedEvent(Reason, CCScriptDebugSession.THREAD_ID));
         }
     }
 
@@ -726,7 +709,7 @@ export class CScriptDebugSession extends LoggingDebugSession
 
     protected setDataBreakpointsRequest(response: DebugProtocol.SetDataBreakpointsResponse, args: DebugProtocol.SetDataBreakpointsArguments, request?: DebugProtocol.Request): void
     {
-        let dataBreakpointConfig = vscode.workspace.getConfiguration("CScript.dataBreakpoints");
+        let dataBreakpointConfig = vscode.workspace.getConfiguration("CCScript.dataBreakpoints");
 
         this.dataBreakpoints.clear();
         let responseBreakpoints = new Array<DebugProtocol.Breakpoint>();
@@ -737,18 +720,18 @@ export class CScriptDebugSession extends LoggingDebugSession
 
         const hitCount: number = triggerCppDataBreakpoints ?
             dataBreakpointConfig.get("cppBreakpoints.triggerCount") :
-            dataBreakpointConfig.get("asBreakpoints.triggerCount");
+            dataBreakpointConfig.get("scriptBreakpoints.triggerCount");
 
         for (let i = 0; i < args.breakpoints.length; i++)
         {
             let newBreakpoint = args.breakpoints[i];
-            const variable : CScriptDebugVariable = this.variableStore.get(newBreakpoint.dataId);
+            const variable : CCScriptDebugVariable = this.variableStore.get(newBreakpoint.dataId);
             const breakpointId = this.nextBreakpointId++;
             this.dataBreakpoints.set(newBreakpoint.dataId, { variable, id: breakpointId });
 
             let responseBreakpoint : DebugProtocol.Breakpoint = {
                 id: breakpointId,
-                verified: i < CScriptDebugSession.SUPPORTED_DATA_BREAKPOINT_COUNT,
+                verified: i < CCScriptDebugSession.SUPPORTED_DATA_BREAKPOINT_COUNT,
                 instructionReference: `0x${variable.address.toString(16).toUpperCase().padStart(16, "0")})`
             }
             responseBreakpoints.push(responseBreakpoint);
@@ -793,7 +776,7 @@ export class CScriptDebugSession extends LoggingDebugSession
 
     private clearAllDataBreakpoints(): void
     {
-        this.dataBreakpoints.forEach(function (bp: CScriptDataBreakpoint, key: string): void {
+        this.dataBreakpoints.forEach(function (bp: CCScriptDataBreakpoint, key: string): void {
             this.sendEvent(new BreakpointEvent('removed', <DebugProtocol.Breakpoint>{ verified: false, id: bp.id }));
         }, this);
 
@@ -895,31 +878,7 @@ export class CScriptDebugSession extends LoggingDebugSession
 
     private createSource(filePath: string): Source
     {
-        return new Source(basename(filePath), this.convertDebuggerPathToClient(filePath), undefined, undefined, "as-script");
-    }
-
-    private gatherRootPaths() : Array<string>
-    {
-        let roots = [];
-        for (let workspaceFolder of vscode.workspace.workspaceFolders)
-        {
-            roots.push(workspaceFolder.uri.fsPath);
-        }
-        return roots;
-    }
-
-    private GetModuleNameForFilepath(filePath: string) : string
-    {
-        for (let root of this._rootPaths)
-        {
-            let relativePath = path.relative(root, filePath);
-            if (filePath.includes(relativePath))
-            {
-                return relativePath.split(path.sep).join(".").replace(".as", "");
-            }
-        }
-
-        return "";
+        return new Source(basename(filePath), this.convertDebuggerPathToClient(filePath), undefined, undefined, "ccscript");
     }
 
     private receiveDebugVersion(msg: unreal.Message)

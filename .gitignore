@@ -20,12 +20,12 @@ backend/**/obj/
 
 # Packaged extensions and compiled JVM classes
 *.vsix
-CScript-*.zip
+CCScript-*.zip
 *.class
 
 # JVM crash diagnostics
 hs_err_pid*.log
 replay_pid*.log
 
-# Keep the shared server's generated PEG parser: language-server/pegjs/cscript.js.
+# Keep the shared server's generated PEG parser: language-server/pegjs/ccscript.js.
 # Keep Gradle Wrapper files, including gradle/wrapper/gradle-wrapper.jar.

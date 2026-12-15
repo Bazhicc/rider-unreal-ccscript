@@ -1,8 +1,8 @@
 {
-    "name": "cscript",
-    "displayName": "CScript",
-    "description": "CScript editor support for Unreal Engine CScript files.",
-    "version": "0.0.1",
+    "name": "ccscript",
+    "displayName": "CCScript",
+    "description": "CCScript editor support for Unreal Engine CCScript files.",
+    "version": "1.0.0",
     "publisher": "Bazhicc",
     "engines": {
         "vscode": "^1.65.0"

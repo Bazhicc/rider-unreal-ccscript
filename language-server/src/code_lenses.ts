@@ -1,4 +1,5 @@
-import * as scriptfiles from './cscript_parser';
+import { templateSuffix } from '../../shared/scripts';
+import * as scriptfiles from './ccscript_parser';
 import * as typedb from './database';
 import * as assets from './assets';
 import * as fs from 'fs';
@@ -6,14 +7,14 @@ import * as path from 'path';
 
 import { Range, Position, Location, CodeLens, InitializedNotification, Command } from "vscode-languageserver";
 
-class CScriptFileTemplate
+class CCScriptFileTemplate
 {
     name : string;
     content : string;
     order : number = 0;
 }
 
-let FileTemplates = new Array<CScriptFileTemplate>();
+let FileTemplates = new Array<CCScriptFileTemplate>();
 let FileTemplateNames = new Set<string>();
 
 export interface CodeLensSettings
@@ -40,9 +41,9 @@ export function LoadFileTemplates(filenames : Array<string>)
         {
             let content = fs.readFileSync(file, 'utf8');
 
-            let basename = path.basename(file, ".as.template");
+            let basename = path.basename(file, templateSuffix);
 
-            let template = new CScriptFileTemplate();
+            let template = new CCScriptFileTemplate();
             template.content = content;
             template.name = basename.replace("_", " ");
 
@@ -68,7 +69,7 @@ export function LoadFileTemplates(filenames : Array<string>)
     // Add default templates for actor and component if they don't already exist
     if (!FileTemplateNames.has("actor"))
     {
-        let template = new CScriptFileTemplate();
+        let template = new CCScriptFileTemplate();
         template.content =
 `class A\${TM_FILENAME_BASE} : AActor
 {
@@ -87,7 +88,7 @@ export function LoadFileTemplates(filenames : Array<string>)
 
     if (!FileTemplateNames.has("component"))
     {
-        let template = new CScriptFileTemplate();
+        let template = new CCScriptFileTemplate();
         template.content =
 `class U\${TM_FILENAME_BASE} : UActorComponent
 {$0
@@ -102,7 +103,7 @@ export function LoadFileTemplates(filenames : Array<string>)
     }
 
     FileTemplates.sort(
-        function(a : CScriptFileTemplate, b : CScriptFileTemplate) : number {
+        function(a : CCScriptFileTemplate, b : CCScriptFileTemplate) : number {
             if (a.order < b.order)
                 return -1;
             else if (a.order > b.order)
@@ -113,15 +114,15 @@ export function LoadFileTemplates(filenames : Array<string>)
     );
 }
 
-export function ComputeCodeLenses(asmodule : scriptfiles.CScriptModule) : Array<CodeLens>
+export function ComputeCodeLenses(scriptModule : scriptfiles.CCScriptModule) : Array<CodeLens>
 {
     let lenses = new Array<CodeLens>();
 
     // Add lenses for each scope in the file
-    AddScopeLenses(asmodule.rootscope, lenses);
+    AddScopeLenses(scriptModule.rootscope, lenses);
 
     // If the file is empty, add lenses for activating templates
-    if (asmodule.rootscope.next == null && FileTemplates.length != 0 && asmodule.content.match(/^[\s\r\n]*$/))
+    if (scriptModule.rootscope.next == null && FileTemplates.length != 0 && scriptModule.content.match(/^[\s\r\n]*$/))
     {
         for (let template of FileTemplates)
         {
@@ -142,7 +143,7 @@ export function ComputeCodeLenses(asmodule : scriptfiles.CScriptModule) : Array<
     }
 
     // Some literal assets should be able to open in the editor
-    for (let asset of asmodule.literalAssets)
+    for (let asset of scriptModule.literalAssets)
     {
         let dbtype = typedb.GetTypeByName(asset.type);
         if (!dbtype)
@@ -154,15 +155,15 @@ export function ComputeCodeLenses(asmodule : scriptfiles.CScriptModule) : Array<
 
         if (canEdit)
         {
-            let startPos = asmodule.getPosition(asset.statement.end_offset);
+            let startPos = scriptModule.getPosition(asset.statement.end_offset);
             let lensLine = Math.max(startPos.line-1, 0);
 
             lenses.push(<CodeLens> {
                 range: Range.create(Position.create(lensLine, 0), Position.create(lensLine, 10000)),
                 command: <Command> {
                     title: "Edit "+asset.name+" in Unreal",
-                    command: "cscript.saveAndEditAsset",
-                    arguments: [asmodule.uri, "/Script/AngelscriptAssets."+asset.name],
+                    command: "ccscript.saveAndEditAsset",
+                    arguments: [scriptModule.uri, "/Script/CCScriptAssets."+asset.name],
                 }
             });
         }
@@ -171,9 +172,9 @@ export function ComputeCodeLenses(asmodule : scriptfiles.CScriptModule) : Array<
     return lenses;
 }
 
-function AddScopeLenses(scope : scriptfiles.CScriptScope, lenses : Array<CodeLens>)
+function AddScopeLenses(scope : scriptfiles.CCScriptScope, lenses : Array<CodeLens>)
 {
-    if (scope.scopetype == scriptfiles.CScriptScopeType.Class)
+    if (scope.scopetype == scriptfiles.CCScriptScopeType.Class)
     {
         // Add a lense for blueprint references if we have any
         if (scope.dbtype && !scope.dbtype.isStruct)
@@ -210,7 +211,7 @@ function ShowCreateBlueprintForClass(dbtype : typedb.DBType) : boolean
     return false;
 }
 
-function AddAssetImplementationsLense(scope : scriptfiles.CScriptScope, dbtype : typedb.DBType, lenses : Array<CodeLens>)
+function AddAssetImplementationsLense(scope : scriptfiles.CCScriptScope, dbtype : typedb.DBType, lenses : Array<CodeLens>)
 {
     let references = assets.GetAssetsImplementing(dbtype.name);
     if (references && references.length != 0)
@@ -251,7 +252,7 @@ function AddAssetImplementationsLense(scope : scriptfiles.CScriptScope, dbtype :
             range: Range.create(Position.create(lensLine, 0), Position.create(lensLine, 10000)),
             command: <Command> {
                 title: message,
-                command: "cscript.openAssets",
+                command: "ccscript.openAssets",
                 arguments: [dbtype.name],
             }
         });
@@ -262,7 +263,7 @@ function AddAssetImplementationsLense(scope : scriptfiles.CScriptScope, dbtype :
                 range: Range.create(Position.create(lensLine, 0), Position.create(lensLine, 10000)),
                 command: <Command> {
                     title: "Create Asset",
-                    command: "cscript.saveAndCreateBlueprint",
+                    command: "ccscript.saveAndCreateBlueprint",
                     arguments: [scope.module.uri, dbtype.name],
                 }
             });
@@ -284,7 +285,7 @@ function AddAssetImplementationsLense(scope : scriptfiles.CScriptScope, dbtype :
             range: Range.create(Position.create(lensLine, 0), Position.create(lensLine, 10000)),
             command: <Command> {
                 title: message,
-                command: "cscript.saveAndCreateBlueprint",
+                command: "ccscript.saveAndCreateBlueprint",
                 arguments: [scope.module.uri, dbtype.name],
             }
         });

@@ -1,24 +1,24 @@
-# CScript for Visual Studio Code
+# CCScript for Visual Studio Code
 
-CScript includes the language server and debug adapter for Unreal Engine scripting projects. Its adapted upstream implementation is documented in [third-party sources](../THIRD_PARTY_NOTICES.md).
+CCScript includes the language server and debug adapter for Unreal Engine scripting projects. Its adapted upstream implementation is documented in [third-party sources](../THIRD_PARTY_NOTICES.md).
 
 ## Getting Started
-After building or downloading an Unreal Editor version with the scripting
-integration enabled, start the editor and use visual
-studio code to open the 'Script' folder created in your project directory.
-Your 'Script' folder must be set as the root/opened folder for the extension to
-function.
 
-The shared language server follows the modified CScript engine dialect, including standard operators, C++ literals, dynamic delegate macros, positional calls, access labels and typed ranges. See [syntax coverage](../docs/SYNTAX_COVERAGE.md) for the source of truth and verification scope.
+Install `CCScript-1.0.0.vsix` and open the Unreal project or its `Script` directory.
+The extension registers lowercase `.ccs` files as `ccscript`. Remove conflicting
+file associations. Use `CCScript` settings and a `ccscript` debug configuration.
+See the [workspace instructions](../README.md#script-roots) for enabled engine plugins.
+
+The shared language server follows the modified CCScript engine dialect, including standard operators, C++ literals, dynamic delegate macros, positional calls, access labels and typed ranges. See [syntax coverage](../docs/SYNTAX_COVERAGE.md) for the source of truth and verification scope.
 
 ## Features
 ### Editor Connection
-The CScript extension automatically makes a connection to the
+The CCScript extension automatically makes a connection to the
 running Unreal Editor instance for most of its functionality. If the editor
 is not running, certain features will not be available.
 
 ### Code Completion
-The extension will try to complete your CScript code as you type it
+The extension will try to complete your CCScript code as you type it
 using normal visual studio code language server features.
 
 ### Error Display
@@ -28,7 +28,7 @@ in the code display and in the problems window.
 
 ### Debugging
 You can start debugging from the Debug sidebar or by pressing F5. While
-debug mode is active, breakpoints can be set in CScript files and
+debug mode is active, breakpoints can be set in CCScript files and
 the unreal editor will automatically break and stop execution when
 they are reached.
 
@@ -36,14 +36,14 @@ Hitting 'Stop' on the debug toolbar will not close the unreal editor,
 it merely stops the debug connection, causing breakpoints to be ignored.
 
 When the debug connection is active, any exceptions that occur during
-CScript execution will automatically cause the editor and visual
+CCScript execution will automatically cause the editor and visual
 studio code to pause execution and show the exception.
 
 ### Go to Symbol
 The default visual studio code 'Go to Definition' (F12) is implemented for
-CScript symbols. A separate command is added to the right click menu
+CCScript symbols. A separate command is added to the right click menu
 (default shortcut: Alt+G), named 'Go to Symbol'. This command functions
-identically to 'Go to Definition' for CScript symbols.
+identically to 'Go to Definition' for CCScript symbols.
 
 If you have the Unreal Editor open as well as Visual Studio proper showing
 the C++ source code for unreal, the extension will try to use its
@@ -54,7 +54,7 @@ This uses the standard unreal source navigation system, which is only
 implemented for classes and functions.
 
 ### More Language Features
-This extension acts as a full language server for CScript code. This includes
+This extension acts as a full language server for CCScript code. This includes
 semantic highlighting, signature help, reference search, rename symbol and a number
 of helpful code actions and quickfixes.
 
@@ -77,43 +77,43 @@ For example, to add extra colors to the default vscode dark theme:
 		"[Default Dark+]": {
 			"textMateRules": [
 				{
-					"scope": "support.type.component.cscript",
+					"scope": "support.type.component.ccscript",
 					"settings": {
 						"foreground": "#4ec962"
 					}
 				},
 				{
-					"scope": "support.type.actor.cscript",
+					"scope": "support.type.actor.ccscript",
 					"settings": {
 						"foreground": "#2eb0c9"
 					}
 				},
 				{
-					"scope": "variable.parameter.cscript",
+					"scope": "variable.parameter.ccscript",
 					"settings": {
 						"foreground": "#ffe5d9"
 					}
 				},
 				{
-					"scope": "variable.other.local.cscript",
+					"scope": "variable.other.local.ccscript",
 					"settings": {
 						"foreground": "#e8ffed"
 					}
 				},
 				{
-					"scope": "variable.other.global.cscript",
+					"scope": "variable.other.global.ccscript",
 					"settings": {
 						"foreground": "#b99cfe"
 					}
 				},
 				{
-					"scope": "variable.other.global.accessor.cscript",
+					"scope": "variable.other.global.accessor.ccscript",
 					"settings": {
 						"foreground": "#b99cfe"
 					}
 				},
 				{
-					"scope": "entity.name.function.cscript",
+					"scope": "entity.name.function.ccscript",
 					"settings": {
 						"foreground": "#b99cfe"
 					}

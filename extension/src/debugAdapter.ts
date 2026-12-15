@@ -1,3 +1,3 @@
-import { CScriptDebugSession } from './debug';
+import { CCScriptDebugSession } from './debug';
 
-CScriptDebugSession.run(CScriptDebugSession);
+CCScriptDebugSession.run(CCScriptDebugSession);

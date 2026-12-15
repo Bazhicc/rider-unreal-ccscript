@@ -4,11 +4,11 @@ const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 const { buildSync } = require('esbuild');
 const Module = require('node:module');
-const grammar = require('../pegjs/cscript.js');
+const grammar = require('../pegjs/ccscript.js');
 const nodes = require('../grammar/node_types.js');
 
 const compiled = buildSync({
-    stdin: { contents: "export * as scripts from './cscript_parser'; export * as db from './database'; export * as operators from './operators'; export * as completions from './parsed_completion';", resolveDir: resolve(__dirname, '../src') },
+    stdin: { contents: "export * as scripts from './ccscript_parser'; export * as db from './database'; export * as operators from './operators'; export * as completions from './parsed_completion';", resolveDir: resolve(__dirname, '../src') },
     bundle: true, platform: 'node', format: 'cjs', write: false,
 }).outputFiles[0].text;
 
@@ -23,7 +23,7 @@ function runtime() {
         TPair: { isStruct: true, subtypes: ['K', 'V'], properties: { Key: ['K'], Value: ['V'] }, methods: [] },
     });
     api.load = (source, name = 'Hotfix') => {
-        const module = api.scripts.GetOrCreateModule(name, `C:/${name}.as`, `file:///C:/${name}.as`);
+        const module = api.scripts.GetOrCreateModule(name, `C:/${name}.ccs`, `file:///C:/${name}.ccs`);
         api.scripts.UpdateModuleFromContent(module, source);
         api.scripts.ParseModule(module);
         api.scripts.PostProcessModuleTypes(module);

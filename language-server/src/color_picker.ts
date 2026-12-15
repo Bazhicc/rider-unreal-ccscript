@@ -1,15 +1,15 @@
 import * as typedb from './database';
-import * as scriptfiles from './cscript_parser';
+import * as scriptfiles from './ccscript_parser';
 
 import {
     ColorInformation, ColorPresentation,
     Color, Range,
 } from 'vscode-languageserver/node';
 
-export function ProvideDocumentColors(asmodule : scriptfiles.CScriptModule) : ColorInformation[]
+export function ProvideDocumentColors(scriptModule : scriptfiles.CCScriptModule) : ColorInformation[]
 {
     let colors = new Array<ColorInformation>();
-    for (let annot of asmodule.annotatedFunctionCalls)
+    for (let annot of scriptModule.annotatedFunctionCalls)
     {
         // Colors specified using literals should show those colors
         if (annot.method.methodAnnotation == typedb.DBMethodAnnotation.IsLinearColor)
@@ -56,7 +56,7 @@ export function ProvideDocumentColors(asmodule : scriptfiles.CScriptModule) : Co
                         blue: values[2],
                         alpha: values.length > 3 ? values[3] : 1.0,
                     },
-                    range: asmodule.getRange(
+                    range: scriptModule.getRange(
                         annot.statement.start_offset + annot.node_call.start,
                         annot.statement.start_offset + annot.node_call.end
                     ),
@@ -77,14 +77,14 @@ export function ProvideDocumentColors(asmodule : scriptfiles.CScriptModule) : Co
             let range : Range;
             if (arglist)
             {
-                range = asmodule.getRange(
+                range = scriptModule.getRange(
                     annot.statement.start_offset + arglist.start,
                     annot.statement.start_offset + arglist.end,
                 );
             }
             else
             {
-                range = asmodule.getRange(
+                range = scriptModule.getRange(
                     annot.statement.start_offset + annot.node_call.end - 1,
                     annot.statement.start_offset + annot.node_call.end,
                 );
@@ -105,13 +105,13 @@ export function ProvideDocumentColors(asmodule : scriptfiles.CScriptModule) : Co
     return colors;
 }
 
-export function ProvideColorPresentations(asmodule : scriptfiles.CScriptModule, range : Range, color: Color) : ColorPresentation[]
+export function ProvideColorPresentations(scriptModule : scriptfiles.CCScriptModule, range : Range, color: Color) : ColorPresentation[]
 {
     let colors = new Array<ColorPresentation>();
-    let start_offset = asmodule.getOffset(range.start);
-    let end_offset = asmodule.getOffset(range.end);
+    let start_offset = scriptModule.getOffset(range.start);
+    let end_offset = scriptModule.getOffset(range.end);
 
-    for (let annot of asmodule.annotatedFunctionCalls)
+    for (let annot of scriptModule.annotatedFunctionCalls)
     {
         if (annot.method.methodAnnotation == typedb.DBMethodAnnotation.IsLinearColor)
         {

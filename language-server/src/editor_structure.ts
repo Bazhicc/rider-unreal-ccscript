@@ -1,10 +1,10 @@
 import { FoldingRange, Position, SelectionRange } from 'vscode-languageserver';
-import { CScriptModule, CScriptScope, CScriptStatement } from './cscript_parser';
+import { CCScriptModule, CCScriptScope, CCScriptStatement } from './ccscript_parser';
 
 // Reuse the official parser's scopes and AST offsets, including UTF-16 document positions.
-export function foldingRanges(module: CScriptModule): FoldingRange[] {
+export function foldingRanges(module: CCScriptModule): FoldingRange[] {
     const ranges: FoldingRange[] = [];
-    function visit(scope: CScriptScope) {
+    function visit(scope: CCScriptScope) {
         if (scope !== module.rootscope) {
             const start = module.getPosition(scope.start_offset);
             const end = module.getPosition(scope.end_offset);
@@ -19,7 +19,7 @@ export function foldingRanges(module: CScriptModule): FoldingRange[] {
     return ranges;
 }
 
-export function selectionRanges(module: CScriptModule, positions: Position[]): SelectionRange[] {
+export function selectionRanges(module: CCScriptModule, positions: Position[]): SelectionRange[] {
     return positions.map(position => {
         const offset = module.textDocument.offsetAt(position);
         const spans: [number, number][] = [[0, module.content.length]];
@@ -32,11 +32,11 @@ export function selectionRanges(module: CScriptModule, positions: Position[]): S
             if (typeof node.start === 'number' && typeof node.end === 'number') add(base + node.start, base + node.end);
             if (node.children) for (const child of node.children) nodeSpans(child, base);
         }
-        function visit(scope: CScriptScope) {
+        function visit(scope: CCScriptScope) {
             if (scope.start_offset > offset || scope.end_offset < offset) return;
             add(scope.start_offset, scope.end_offset);
             const previous = scope.previous;
-            if (previous instanceof CScriptStatement || previous instanceof CScriptScope)
+            if (previous instanceof CCScriptStatement || previous instanceof CCScriptScope)
                 add(previous.start_offset, Math.min(scope.end_offset + 1, module.content.length));
             for (const statement of scope.statements) {
                 if (!statement || statement.start_offset > offset || statement.end_offset < offset) continue;

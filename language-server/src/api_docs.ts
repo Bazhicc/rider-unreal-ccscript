@@ -1,4 +1,4 @@
-import * as scriptfiles from './cscript_parser';
+import * as scriptfiles from './ccscript_parser';
 import * as typedb from './database';
 import * as documentation from './documentation';
 
@@ -134,7 +134,7 @@ export function GetAPIDetails(data : any) : any
         if (!method)
             return ""
 
-        let details = "```cscript_snippet\n";
+        let details = "```ccscript_snippet\n";
         details += method.returnType;
         details += " ";
         if (method.containingType)
@@ -189,7 +189,7 @@ export function GetAPIDetails(data : any) : any
         {
             if (symbol instanceof typedb.DBProperty)
             {
-                let details = "```cscript_snippet\n"+symbol.format(
+                let details = "```ccscript_snippet\n"+symbol.format(
                     symbol.namespace.getQualifiedNamespace()+"::"
                 )+"\n```\n";
                 details += documentation.FormatPropertyDocumentation(symbol.documentation);
@@ -208,7 +208,7 @@ export function GetAPIDetails(data : any) : any
         {
             if (symbol instanceof typedb.DBProperty)
             {
-                let details = "```cscript_snippet\n"+symbol.format(
+                let details = "```ccscript_snippet\n"+symbol.format(
                     symbol.containingType.getQualifiedTypenameInNamespace(null)+"."
                 )+"\n```\n";
                 details += documentation.FormatPropertyDocumentation(symbol.documentation);

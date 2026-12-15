@@ -1,6 +1,6 @@
-import * as scriptfiles from './cscript_parser';
+import * as scriptfiles from './ccscript_parser';
 import * as typedb from './database';
-import { node_types } from './cscript_parser';
+import { node_types } from './ccscript_parser';
 import { Range, Location, Position, Command, MarkedString, InlayHint, InlayHintLabelPart, InlayHintKind } from "vscode-languageserver";
 
 export interface InlayHintSettings
@@ -44,21 +44,21 @@ export function GetInlayHintSettings() : InlayHintSettings
     return InlayHintSettings;
 }
 
-export function GetInlayHintsForRange(asmodule : scriptfiles.CScriptModule, range : Range) : Array<InlayHint>
+export function GetInlayHintsForRange(scriptModule : scriptfiles.CCScriptModule, range : Range) : Array<InlayHint>
 {
     if (!InlayHintSettings.inlayHintsEnabled)
         return [];
 
     let hints = new Array<InlayHint>();
-    let start_offset = asmodule.getOffset(range.start);
-    let end_offset = asmodule.getOffset(range.end);
+    let start_offset = scriptModule.getOffset(range.start);
+    let end_offset = scriptModule.getOffset(range.end);
 
-    GetInlayHintsForScope(asmodule.rootscope, start_offset, end_offset, hints);
+    GetInlayHintsForScope(scriptModule.rootscope, start_offset, end_offset, hints);
 
     return hints;
 }
 
-export function GetInlayHintsForScope(scope : scriptfiles.CScriptScope, start_offset : number, end_offset : number, hints : Array<InlayHint>)
+export function GetInlayHintsForScope(scope : scriptfiles.CCScriptScope, start_offset : number, end_offset : number, hints : Array<InlayHint>)
 {
     // Check all statements that are within the range
     for (let statement of scope.statements)
@@ -326,7 +326,7 @@ function AreParameterNamesEqual(func : typedb.DBMethod, otherFunc : typedb.DBMet
     return true;
 }
 
-export function GetInlayHintsForNode(scope : scriptfiles.CScriptScope, statement : scriptfiles.CScriptStatement, node : any, hints : Array<InlayHint>)
+export function GetInlayHintsForNode(scope : scriptfiles.CCScriptScope, statement : scriptfiles.CCScriptStatement, node : any, hints : Array<InlayHint>)
 {
     if (!node)
         return;

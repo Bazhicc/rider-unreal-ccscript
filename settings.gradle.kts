@@ -1,1 +1,1 @@
-rootProject.name = "CScript"
+rootProject.name = "CCScript"

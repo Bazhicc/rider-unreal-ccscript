@@ -5,21 +5,22 @@
 'use strict';
 
 import * as path from 'path';
+import { scriptRoots, scriptGlob } from '../../shared/scripts';
 
 import { workspace, ExtensionContext, TextDocument, Range, InlayHint } from 'vscode';
 import { LanguageClient, LanguageClientOptions, ServerOptions, Definition, TransportKind, Diagnostic, RequestType, ExecuteCommandRequest, ExecuteCommandParams, ExecuteCommandRegistrationOptions, TextDocumentPositionParams, ImplementationRequest, TypeDefinitionRequest, TextDocumentItem } from 'vscode-languageclient/node';
 
 import * as vscode from 'vscode';
 import { WorkspaceFolder, DebugConfiguration, ProviderResult, CancellationToken } from 'vscode';
-import { CScriptDebugSession } from './debug';
+import { CCScriptDebugSession } from './debug';
 import * as Net from 'net';
 import { ClientRequest } from 'http';
 
-const GetModuleForSymbolRequest = new RequestType<TextDocumentPositionParams, string, void>('cscript/getModuleForSymbol');
-const ProvideInlineValuesRequest = new RequestType<TextDocumentPositionParams, any[], void>('cscript/provideInlineValues');
-const GetAPIRequest = new RequestType<any, any[], void>('cscript/getAPI');
-const GetAPIDetailsRequest = new RequestType<any, string, void>('cscript/getAPIDetails');
-const GetAPISearchRequest = new RequestType<any, any[], void>('cscript/getAPISearch');
+const GetModuleForSymbolRequest = new RequestType<TextDocumentPositionParams, string, void>('ccscript/getModuleForSymbol');
+const ProvideInlineValuesRequest = new RequestType<TextDocumentPositionParams, any[], void>('ccscript/provideInlineValues');
+const GetAPIRequest = new RequestType<any, any[], void>('ccscript/getAPI');
+const GetAPIDetailsRequest = new RequestType<any, string, void>('ccscript/getAPIDetails');
+const GetAPISearchRequest = new RequestType<any, any[], void>('ccscript/getAPISearch');
 
 export function activate(context: ExtensionContext) {
 
@@ -35,42 +36,47 @@ export function activate(context: ExtensionContext) {
         debug: { module: serverModule, transport: TransportKind.ipc, options: debugOptions }
     }
 
+    const roots = scriptRoots((workspace.workspaceFolders ?? []).map(folder => folder.uri.fsPath));
+    const watchers = roots.map(root =>
+        workspace.createFileSystemWatcher(new vscode.RelativePattern(root.directory, scriptGlob)));
+    context.subscriptions.push(...watchers);
+
     // Options to control the language client
     let clientOptions: LanguageClientOptions = {
-        // Register the server for plain text documents
-        documentSelector: [{scheme: 'file', language: 'cscript'}],
+        // Send only CCScript source documents to the server.
+        documentSelector: [{scheme: 'file', language: 'ccscript', pattern: scriptGlob}],
         synchronize: {
-            fileEvents: workspace.createFileSystemWatcher('**/*.as'),
-            configurationSection: "CScript",
+            fileEvents: watchers,
+            configurationSection: "CCScript",
         }
     }
 
-    console.log("Activate CScript extension");
+    console.log("Activate CCScript extension");
 
     // Create the language client and start the client.
-    let client = new LanguageClient('cscriptLanguageServer', 'CScript Language Server', serverOptions, clientOptions)
+    let client = new LanguageClient('ccscriptLanguageServer', 'CCScript Language Server', serverOptions, clientOptions)
     let started_client = client.start();
 
-    client.onNotification("cscript/wantSave", (uri : string) => {
+    client.onNotification("ccscript/wantSave", (uri : string) => {
         setTimeout(() => vscode.workspace.saveAll(), 100);
     });
 
     // register a configuration provider for 'mock' debug type
-    const provider = new CScriptConfigurationProvider();
-    context.subscriptions.push(vscode.debug.registerDebugConfigurationProvider('cscript', provider));
+    const provider = new CCScriptConfigurationProvider();
+    context.subscriptions.push(vscode.debug.registerDebugConfigurationProvider('ccscript', provider));
     context.subscriptions.push(provider);
 
-    let evaluatableExpressionProvider = new CScriptEvaluateableExpressionProvider();
-    context.subscriptions.push(vscode.languages.registerEvaluatableExpressionProvider('cscript', evaluatableExpressionProvider));
+    let evaluatableExpressionProvider = new CCScriptEvaluateableExpressionProvider();
+    context.subscriptions.push(vscode.languages.registerEvaluatableExpressionProvider('ccscript', evaluatableExpressionProvider));
 
     // Register 'Go To Symbol'
-    let goToSymbol = vscode.commands.registerCommand('cscript.goToSymbol', (location : any) => {
+    let goToSymbol = vscode.commands.registerCommand('ccscript.goToSymbol', (location : any) => {
         vscode.commands.executeCommand("editor.action.goToImplementation", location);
     });
 
     context.subscriptions.push(goToSymbol);
 
-    let completionParen = vscode.commands.registerCommand('cscript.paren', () =>
+    let completionParen = vscode.commands.registerCommand('ccscript.paren', () =>
     {
         let activeEditor = vscode.window.activeTextEditor;
         if (activeEditor != null)
@@ -102,7 +108,7 @@ export function activate(context: ExtensionContext) {
             }
             else if (char_number >= text_line.text.length || text_line.text[char_number] != '(')
             {
-                let parenConfig = vscode.workspace.getConfiguration("CScript");
+                let parenConfig = vscode.workspace.getConfiguration("CCScript");
                 if (!parenConfig.get("insertParenthesisOnFunctionCompletion"))
                     return;
 
@@ -123,7 +129,7 @@ export function activate(context: ExtensionContext) {
     });
     context.subscriptions.push(completionParen);
 
-    let saveAndCreateBlueprint = vscode.commands.registerCommand('cscript.saveAndCreateBlueprint',
+    let saveAndCreateBlueprint = vscode.commands.registerCommand('ccscript.saveAndCreateBlueprint',
         function(uri : string, className : string)
         {
             let activeEditor = vscode.window.activeTextEditor;
@@ -136,20 +142,20 @@ export function activate(context: ExtensionContext) {
                         {
                             setTimeout(function()
                             {
-                                vscode.commands.executeCommand('cscript.createBlueprint', className);
+                                vscode.commands.executeCommand('ccscript.createBlueprint', className);
                             }, 300);
                         }
                     );
                 }
                 else
                 {
-                    vscode.commands.executeCommand('cscript.createBlueprint', className);
+                    vscode.commands.executeCommand('ccscript.createBlueprint', className);
                 }
             }
         });
     context.subscriptions.push(saveAndCreateBlueprint);
 
-    let saveAndEditAsset = vscode.commands.registerCommand('cscript.saveAndEditAsset',
+    let saveAndEditAsset = vscode.commands.registerCommand('ccscript.saveAndEditAsset',
         function(uri : string, assetPath : string)
         {
             let activeEditor = vscode.window.activeTextEditor;
@@ -162,50 +168,50 @@ export function activate(context: ExtensionContext) {
                         {
                             setTimeout(function()
                             {
-                                vscode.commands.executeCommand('cscript.editAsset', assetPath);
+                                vscode.commands.executeCommand('ccscript.editAsset', assetPath);
                             }, 300);
                         }
                     );
                 }
                 else
                 {
-                    vscode.commands.executeCommand('cscript.editAsset', assetPath);
+                    vscode.commands.executeCommand('ccscript.editAsset', assetPath);
                 }
             }
         });
     context.subscriptions.push(saveAndEditAsset);
 
-    let stopPIE = vscode.commands.registerCommand('cscript.debugStopPIE',
+    let stopPIE = vscode.commands.registerCommand('ccscript.debugStopPIE',
         function()
         {
             if (vscode.debug.activeDebugSession)
-                vscode.debug.activeDebugSession.customRequest("cscript/stopPIE");
+                vscode.debug.activeDebugSession.customRequest("ccscript/stopPIE");
         });
     context.subscriptions.push(stopPIE);
 
-    console.log("Done activating CScript extension");
+    console.log("Done activating CCScript extension");
 
-    let apiTree = new CScriptApiTreeProvider(client);
-    let apiSearch = new CScriptApiSearchProvider(client);
-    let apiDetails = new CScriptApiDetailsProvider(client);
+    let apiTree = new CCScriptApiTreeProvider(client);
+    let apiSearch = new CCScriptApiSearchProvider(client);
+    let apiDetails = new CCScriptApiDetailsProvider(client);
 
     apiSearch.tree = apiTree;
 
-    vscode.window.registerTreeDataProvider("cscript-api-list", apiTree);
-    vscode.window.registerWebviewViewProvider("cscript-api-search", apiSearch);
-    vscode.window.registerWebviewViewProvider("cscript-api-details", apiDetails);
-    vscode.commands.registerCommand("cscript-api-list.view-details", function (data : any)
+    vscode.window.registerTreeDataProvider("ccscript-api-list", apiTree);
+    vscode.window.registerWebviewViewProvider("ccscript-api-search", apiSearch);
+    vscode.window.registerWebviewViewProvider("ccscript-api-details", apiDetails);
+    vscode.commands.registerCommand("ccscript-api-list.view-details", function (data : any)
     {
         apiDetails.showDetails(data);
     });
 }
 
-class CScriptApiSearchProvider implements vscode.WebviewViewProvider
+class CCScriptApiSearchProvider implements vscode.WebviewViewProvider
 {
     webview : vscode.Webview;
     client : LanguageClient;
     searchHtml : string;
-    tree : CScriptApiTreeProvider;
+    tree : CCScriptApiTreeProvider;
 
     constructor(client : LanguageClient)
     {
@@ -215,7 +221,7 @@ class CScriptApiSearchProvider implements vscode.WebviewViewProvider
             id="search"
             type="text"
             style="width: 100%; display: block; padding: 5px; font-size: 130%; background: inherit; border: 1px solid gray; color: inherit;"
-            placeholder="Search CScript API"
+            placeholder="Search CCScript API"
         />
 
         <script>
@@ -255,7 +261,7 @@ class CScriptApiSearchProvider implements vscode.WebviewViewProvider
     }
 }
 
-class CScriptApiDetailsProvider implements vscode.WebviewViewProvider
+class CCScriptApiDetailsProvider implements vscode.WebviewViewProvider
 {
     webview : vscode.Webview;
     client : LanguageClient;
@@ -304,13 +310,13 @@ class CScriptApiDetailsProvider implements vscode.WebviewViewProvider
     }
 }
 
-class CScriptApiTreeProvider implements vscode.TreeDataProvider<CScriptApiItem>
+class CCScriptApiTreeProvider implements vscode.TreeDataProvider<CCScriptApiItem>
 {
     client : LanguageClient;
     search : string;
 
-    private _onDidChangeTreeData: vscode.EventEmitter<CScriptApiItem | undefined | void> = new vscode.EventEmitter<CScriptApiItem | undefined | void>();
-	readonly onDidChangeTreeData: vscode.Event<CScriptApiItem | undefined | void> = this._onDidChangeTreeData.event;
+    private _onDidChangeTreeData: vscode.EventEmitter<CCScriptApiItem | undefined | void> = new vscode.EventEmitter<CCScriptApiItem | undefined | void>();
+	readonly onDidChangeTreeData: vscode.Event<CCScriptApiItem | undefined | void> = this._onDidChangeTreeData.event;
 
     constructor(client : LanguageClient)
     {
@@ -322,12 +328,12 @@ class CScriptApiTreeProvider implements vscode.TreeDataProvider<CScriptApiItem>
         this._onDidChangeTreeData.fire();
     }
 
-    getTreeItem(element: CScriptApiItem)
+    getTreeItem(element: CCScriptApiItem)
     {
         return element;
     }
 
-    getChildren(element?: CScriptApiItem) : Thenable<CScriptApiItem[]>
+    getChildren(element?: CCScriptApiItem) : Thenable<CCScriptApiItem[]>
     {
         let request;
         if (element)
@@ -340,7 +346,7 @@ class CScriptApiTreeProvider implements vscode.TreeDataProvider<CScriptApiItem>
         return request.then(
             function (values : any[])
             {
-                let items = new Array<CScriptApiItem>();
+                let items = new Array<CCScriptApiItem>();
                 for (let api of values)
                 {
                     if (api.type == "namespace")
@@ -352,7 +358,7 @@ class CScriptApiTreeProvider implements vscode.TreeDataProvider<CScriptApiItem>
                             let parts = label.split("::");
                             label = parts[parts.length - 2] + "::";
                         }
-                        let item = new CScriptApiItem(label, vscode.TreeItemCollapsibleState.Collapsed);
+                        let item = new CCScriptApiItem(label, vscode.TreeItemCollapsibleState.Collapsed);
                         item.type = api.type;
                         item.data = api.data;
                         item.id = `__ns_${api.id}`;
@@ -361,13 +367,13 @@ class CScriptApiTreeProvider implements vscode.TreeDataProvider<CScriptApiItem>
                     }
                     else if (api.type == "function")
                     {
-                        let item = new CScriptApiItem(api.label);
+                        let item = new CCScriptApiItem(api.label);
                         item.id = `__fun_${api.id}`;
                         item.data = api.data;
                         item.type = api.type;
                         item.command = {
                             "title": "View Details",
-                            "command": "cscript-api-list.view-details",
+                            "command": "ccscript-api-list.view-details",
                             "arguments": [api.data],
                         };
                         item.iconPath = new vscode.ThemeIcon("symbol-function", new vscode.ThemeColor("terminal.ansiBrightYellow"));
@@ -375,13 +381,13 @@ class CScriptApiTreeProvider implements vscode.TreeDataProvider<CScriptApiItem>
                     }
                     else if (api.type == "property")
                     {
-                        let item = new CScriptApiItem(api.label);
+                        let item = new CCScriptApiItem(api.label);
                         item.id = `__prop_${api.id}`;
                         item.data = api.data;
                         item.type = api.type;
                         item.command = {
                             "title": "View Details",
-                            "command": "cscript-api-list.view-details",
+                            "command": "ccscript-api-list.view-details",
                             "arguments": [api.data],
                         };
                         item.iconPath = new vscode.ThemeIcon("symbol-field", new vscode.ThemeColor("terminal.ansiBrightCyan"));
@@ -394,7 +400,7 @@ class CScriptApiTreeProvider implements vscode.TreeDataProvider<CScriptApiItem>
         );
     }
 
-    resolveTreeItem(item: vscode.TreeItem, element: CScriptApiItem, token: CancellationToken): ProviderResult<vscode.TreeItem>
+    resolveTreeItem(item: vscode.TreeItem, element: CCScriptApiItem, token: CancellationToken): ProviderResult<vscode.TreeItem>
     {
         return this.client.sendRequest(GetAPIDetailsRequest, element.data).then(
             function (details : string)
@@ -407,14 +413,14 @@ class CScriptApiTreeProvider implements vscode.TreeDataProvider<CScriptApiItem>
     }
 }
 
-class CScriptApiItem extends vscode.TreeItem
+class CCScriptApiItem extends vscode.TreeItem
 {
     type : string;
     data : any;
 }
 
 
-class CScriptConfigurationProvider implements vscode.DebugConfigurationProvider {
+class CCScriptConfigurationProvider implements vscode.DebugConfigurationProvider {
 
     private _server?: Net.Server;
     private _config?: DebugConfiguration;
@@ -428,10 +434,10 @@ class CScriptConfigurationProvider implements vscode.DebugConfigurationProvider 
         if (!config.type && !config.request && !config.name)
         {
             const editor = vscode.window.activeTextEditor;
-            if (editor && editor.document.languageId === 'cscript' )
+            if (editor && editor.document.languageId === 'ccscript' )
             {
-                config.type = 'cscript';
-                config.name = 'Debug CScript';
+                config.type = 'ccscript';
+                config.name = 'Debug CCScript';
                 config.request = 'launch';
                 config.stopOnEntry = true;
             }
@@ -445,7 +451,7 @@ class CScriptConfigurationProvider implements vscode.DebugConfigurationProvider 
         if (!this._server || (this._server && (port != this._config.port || hostname != this._config.hostname))) {
             // start listening on a random port
             this._server = Net.createServer(socket => {
-                const session = new CScriptDebugSession();
+                const session = new CCScriptDebugSession();
                 session.setRunAsServer(true);
 
                 if (port !== undefined && port > 0)
@@ -456,7 +462,7 @@ class CScriptConfigurationProvider implements vscode.DebugConfigurationProvider 
                 else
                 {
                     // Get the port from the workspace configuration
-                    session.port = vscode.workspace.getConfiguration("CScript").get("unrealConnectionPort");
+                    session.port = vscode.workspace.getConfiguration("CCScript").get("unrealConnectionPort");
                 }
 
                 if (hostname !== undefined)
@@ -482,7 +488,7 @@ class CScriptConfigurationProvider implements vscode.DebugConfigurationProvider 
     }
 }
 
-class CScriptEvaluateableExpressionProvider implements vscode.EvaluatableExpressionProvider
+class CCScriptEvaluateableExpressionProvider implements vscode.EvaluatableExpressionProvider
 {
     provideEvaluatableExpression(document: TextDocument, position: vscode.Position, token: CancellationToken): ProviderResult<vscode.EvaluatableExpression>
     {

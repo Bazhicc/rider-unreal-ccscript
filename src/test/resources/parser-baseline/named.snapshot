@@ -1,1078 +1,1078 @@
 INPUT 0
 FILE 0:0
 INPUT 13
-TOKEN CScriptTokenType.int 0:3 0
+TOKEN CCScriptTokenType.int 0:3 0
 TOKEN WHITE_SPACE 3:4 0
-TOKEN CScriptTokenType.IDENTIFIER 4:13 0
+TOKEN CCScriptTokenType.IDENTIFIER 4:13 0
 FILE 0:13
- CScriptTokenType.int 0:3
- ERROR_ELEMENT 3:0 CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.<, CScriptTokenType.=, CScriptTokenType.@, CScriptTokenType.IDENTIFIER or CScriptTokenType.[ expected, got 'DefaultTa'
+ CCScriptTokenType.int 0:3
+ ERROR_ELEMENT 3:0 CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.<, CCScriptTokenType.=, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER or CCScriptTokenType.[ expected, got 'DefaultTa'
  WHITE_SPACE 3:1
- CScriptTokenType.IDENTIFIER 4:9
- ERROR_ELEMENT 13:0 CScriptTokenType.!, CScriptTokenType.!=, CScriptTokenType.%, CScriptTokenType.%=, CScriptTokenType.&, CScriptTokenType.&&, CScriptTokenType.&=, CScriptTokenType.(, CScriptTokenType.*, CScriptTokenType.**, CScriptTokenType.**=, CScriptTokenType.*=, CScriptTokenType.+, CScriptTokenType.++, CScriptTokenType.+=, CScriptTokenType.,, CScriptTokenType.-, CScriptTokenType.--, CScriptTokenType.-=, CScriptTokenType.., CScriptTokenType./, CScriptTokenType./=, CScriptTokenType.::, CScriptTokenType.;, CScriptTokenType.<, CScriptTokenType.<<, CScriptTokenType.<<=, CScriptTokenType.<=, CScriptTokenType.=, CScriptTokenType.==, CScriptTokenType.>, CScriptTokenType.>=, CScriptTokenType.>>=, CScriptTokenType.>>>=, CScriptTokenType.?, CScriptTokenType.@, CScriptTokenType.IDENTIFIER, CScriptTokenType.[, CScriptTokenType.^, CScriptTokenType.^=, CScriptTokenType.and, CScriptTokenType.is, CScriptTokenType.or, CScriptTokenType.xor, CScriptTokenType.|, CScriptTokenType.|= or CScriptTokenType.|| expected
+ CCScriptTokenType.IDENTIFIER 4:9
+ ERROR_ELEMENT 13:0 CCScriptTokenType.!, CCScriptTokenType.!=, CCScriptTokenType.%, CCScriptTokenType.%=, CCScriptTokenType.&, CCScriptTokenType.&&, CCScriptTokenType.&=, CCScriptTokenType.(, CCScriptTokenType.*, CCScriptTokenType.**, CCScriptTokenType.**=, CCScriptTokenType.*=, CCScriptTokenType.+, CCScriptTokenType.++, CCScriptTokenType.+=, CCScriptTokenType.,, CCScriptTokenType.-, CCScriptTokenType.--, CCScriptTokenType.-=, CCScriptTokenType.., CCScriptTokenType./, CCScriptTokenType./=, CCScriptTokenType.::, CCScriptTokenType.;, CCScriptTokenType.<, CCScriptTokenType.<<, CCScriptTokenType.<<=, CCScriptTokenType.<=, CCScriptTokenType.=, CCScriptTokenType.==, CCScriptTokenType.>, CCScriptTokenType.>=, CCScriptTokenType.>>=, CCScriptTokenType.>>>=, CCScriptTokenType.?, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER, CCScriptTokenType.[, CCScriptTokenType.^, CCScriptTokenType.^=, CCScriptTokenType.and, CCScriptTokenType.is, CCScriptTokenType.or, CCScriptTokenType.xor, CCScriptTokenType.|, CCScriptTokenType.|= or CCScriptTokenType.|| expected
 INPUT 26
-TOKEN CScriptTokenType.int 0:3 0
+TOKEN CCScriptTokenType.int 0:3 0
 TOKEN WHITE_SPACE 3:4 0
-TOKEN CScriptTokenType.IDENTIFIER 4:17 0
-TOKEN CScriptTokenType.( 17:18 0
-TOKEN CScriptTokenType.int 18:21 0
+TOKEN CCScriptTokenType.IDENTIFIER 4:17 0
+TOKEN CCScriptTokenType.( 17:18 0
+TOKEN CCScriptTokenType.int 18:21 0
 TOKEN WHITE_SPACE 21:22 0
-TOKEN CScriptTokenType.IDENTIFIER 22:26 0
+TOKEN CCScriptTokenType.IDENTIFIER 22:26 0
 FILE 0:26
- CScriptTokenType.int 0:3
- ERROR_ELEMENT 3:0 CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.<, CScriptTokenType.=, CScriptTokenType.@, CScriptTokenType.IDENTIFIER or CScriptTokenType.[ expected, got 'DefaultTarget'
+ CCScriptTokenType.int 0:3
+ ERROR_ELEMENT 3:0 CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.<, CCScriptTokenType.=, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER or CCScriptTokenType.[ expected, got 'DefaultTarget'
  WHITE_SPACE 3:1
- CScriptTokenType.IDENTIFIER 4:13
- CScriptTokenType.( 17:1
- ERROR_ELEMENT 18:0 <scope ref>, <variable access expr>, CScriptTokenType.!, CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.), CScriptTokenType.*, CScriptTokenType.+, CScriptTokenType.++, CScriptTokenType.-, CScriptTokenType.--, CScriptTokenType.@, CScriptTokenType.BOOL_LITERAL, CScriptTokenType.FSTRING_START, CScriptTokenType.IDENTIFIER, CScriptTokenType.NUMBER_LITERAL, CScriptTokenType.STRING_LITERAL, CScriptTokenType.const, CScriptTokenType.int, CScriptTokenType.not, CScriptTokenType.nullptr, CScriptTokenType.void, CScriptTokenType.{ or CScriptTokenType.~ expected, got 'int'
- CScriptTokenType.int 18:3
- ERROR_ELEMENT 21:0 CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.<, CScriptTokenType.=, CScriptTokenType.@, CScriptTokenType.IDENTIFIER or CScriptTokenType.[ expected, got 'Firs'
+ CCScriptTokenType.IDENTIFIER 4:13
+ CCScriptTokenType.( 17:1
+ ERROR_ELEMENT 18:0 <scope ref>, <variable access expr>, CCScriptTokenType.!, CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.), CCScriptTokenType.*, CCScriptTokenType.+, CCScriptTokenType.++, CCScriptTokenType.-, CCScriptTokenType.--, CCScriptTokenType.@, CCScriptTokenType.BOOL_LITERAL, CCScriptTokenType.FSTRING_START, CCScriptTokenType.IDENTIFIER, CCScriptTokenType.NUMBER_LITERAL, CCScriptTokenType.STRING_LITERAL, CCScriptTokenType.const, CCScriptTokenType.int, CCScriptTokenType.not, CCScriptTokenType.nullptr, CCScriptTokenType.void, CCScriptTokenType.{ or CCScriptTokenType.~ expected, got 'int'
+ CCScriptTokenType.int 18:3
+ ERROR_ELEMENT 21:0 CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.<, CCScriptTokenType.=, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER or CCScriptTokenType.[ expected, got 'Firs'
  WHITE_SPACE 21:1
- CScriptTokenType.IDENTIFIER 22:4
- ERROR_ELEMENT 26:0 CScriptTokenType.!, CScriptTokenType.!=, CScriptTokenType.%, CScriptTokenType.%=, CScriptTokenType.&, CScriptTokenType.&&, CScriptTokenType.&=, CScriptTokenType.(, CScriptTokenType.*, CScriptTokenType.**, CScriptTokenType.**=, CScriptTokenType.*=, CScriptTokenType.+, CScriptTokenType.++, CScriptTokenType.+=, CScriptTokenType.,, CScriptTokenType.-, CScriptTokenType.--, CScriptTokenType.-=, CScriptTokenType.., CScriptTokenType./, CScriptTokenType./=, CScriptTokenType.::, CScriptTokenType.;, CScriptTokenType.<, CScriptTokenType.<<, CScriptTokenType.<<=, CScriptTokenType.<=, CScriptTokenType.=, CScriptTokenType.==, CScriptTokenType.>, CScriptTokenType.>=, CScriptTokenType.>>=, CScriptTokenType.>>>=, CScriptTokenType.?, CScriptTokenType.@, CScriptTokenType.IDENTIFIER, CScriptTokenType.[, CScriptTokenType.^, CScriptTokenType.^=, CScriptTokenType.and, CScriptTokenType.is, CScriptTokenType.or, CScriptTokenType.xor, CScriptTokenType.|, CScriptTokenType.|= or CScriptTokenType.|| expected
+ CCScriptTokenType.IDENTIFIER 22:4
+ ERROR_ELEMENT 26:0 CCScriptTokenType.!, CCScriptTokenType.!=, CCScriptTokenType.%, CCScriptTokenType.%=, CCScriptTokenType.&, CCScriptTokenType.&&, CCScriptTokenType.&=, CCScriptTokenType.(, CCScriptTokenType.*, CCScriptTokenType.**, CCScriptTokenType.**=, CCScriptTokenType.*=, CCScriptTokenType.+, CCScriptTokenType.++, CCScriptTokenType.+=, CCScriptTokenType.,, CCScriptTokenType.-, CCScriptTokenType.--, CCScriptTokenType.-=, CCScriptTokenType.., CCScriptTokenType./, CCScriptTokenType./=, CCScriptTokenType.::, CCScriptTokenType.;, CCScriptTokenType.<, CCScriptTokenType.<<, CCScriptTokenType.<<=, CCScriptTokenType.<=, CCScriptTokenType.=, CCScriptTokenType.==, CCScriptTokenType.>, CCScriptTokenType.>=, CCScriptTokenType.>>=, CCScriptTokenType.>>>=, CCScriptTokenType.?, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER, CCScriptTokenType.[, CCScriptTokenType.^, CCScriptTokenType.^=, CCScriptTokenType.and, CCScriptTokenType.is, CCScriptTokenType.or, CCScriptTokenType.xor, CCScriptTokenType.|, CCScriptTokenType.|= or CCScriptTokenType.|| expected
 INPUT 39
-TOKEN CScriptTokenType.int 0:3 0
+TOKEN CCScriptTokenType.int 0:3 0
 TOKEN WHITE_SPACE 3:4 0
-TOKEN CScriptTokenType.IDENTIFIER 4:17 0
-TOKEN CScriptTokenType.( 17:18 0
-TOKEN CScriptTokenType.int 18:21 0
+TOKEN CCScriptTokenType.IDENTIFIER 4:17 0
+TOKEN CCScriptTokenType.( 17:18 0
+TOKEN CCScriptTokenType.int 18:21 0
 TOKEN WHITE_SPACE 21:22 0
-TOKEN CScriptTokenType.IDENTIFIER 22:27 0
+TOKEN CCScriptTokenType.IDENTIFIER 22:27 0
 TOKEN WHITE_SPACE 27:28 0
-TOKEN CScriptTokenType.= 28:29 0
+TOKEN CCScriptTokenType.= 28:29 0
 TOKEN WHITE_SPACE 29:30 0
-TOKEN CScriptTokenType.NUMBER_LITERAL 30:31 0
-TOKEN CScriptTokenType., 31:32 0
+TOKEN CCScriptTokenType.NUMBER_LITERAL 30:31 0
+TOKEN CCScriptTokenType., 31:32 0
 TOKEN WHITE_SPACE 32:33 0
-TOKEN CScriptTokenType.int 33:36 0
+TOKEN CCScriptTokenType.int 33:36 0
 TOKEN WHITE_SPACE 36:37 0
-TOKEN CScriptTokenType.IDENTIFIER 37:39 0
+TOKEN CCScriptTokenType.IDENTIFIER 37:39 0
 FILE 0:39
- CScriptTokenType.int 0:3
- ERROR_ELEMENT 3:0 CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.<, CScriptTokenType.=, CScriptTokenType.@, CScriptTokenType.IDENTIFIER or CScriptTokenType.[ expected, got 'DefaultTarget'
+ CCScriptTokenType.int 0:3
+ ERROR_ELEMENT 3:0 CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.<, CCScriptTokenType.=, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER or CCScriptTokenType.[ expected, got 'DefaultTarget'
  WHITE_SPACE 3:1
- CScriptTokenType.IDENTIFIER 4:13
- CScriptTokenType.( 17:1
- ERROR_ELEMENT 18:0 <scope ref>, <variable access expr>, CScriptTokenType.!, CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.), CScriptTokenType.*, CScriptTokenType.+, CScriptTokenType.++, CScriptTokenType.-, CScriptTokenType.--, CScriptTokenType.@, CScriptTokenType.BOOL_LITERAL, CScriptTokenType.FSTRING_START, CScriptTokenType.IDENTIFIER, CScriptTokenType.NUMBER_LITERAL, CScriptTokenType.STRING_LITERAL, CScriptTokenType.const, CScriptTokenType.int, CScriptTokenType.not, CScriptTokenType.nullptr, CScriptTokenType.void, CScriptTokenType.{ or CScriptTokenType.~ expected, got 'int'
- CScriptTokenType.int 18:3
- ERROR_ELEMENT 21:0 CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.<, CScriptTokenType.=, CScriptTokenType.@, CScriptTokenType.IDENTIFIER or CScriptTokenType.[ expected, got 'First'
+ CCScriptTokenType.IDENTIFIER 4:13
+ CCScriptTokenType.( 17:1
+ ERROR_ELEMENT 18:0 <scope ref>, <variable access expr>, CCScriptTokenType.!, CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.), CCScriptTokenType.*, CCScriptTokenType.+, CCScriptTokenType.++, CCScriptTokenType.-, CCScriptTokenType.--, CCScriptTokenType.@, CCScriptTokenType.BOOL_LITERAL, CCScriptTokenType.FSTRING_START, CCScriptTokenType.IDENTIFIER, CCScriptTokenType.NUMBER_LITERAL, CCScriptTokenType.STRING_LITERAL, CCScriptTokenType.const, CCScriptTokenType.int, CCScriptTokenType.not, CCScriptTokenType.nullptr, CCScriptTokenType.void, CCScriptTokenType.{ or CCScriptTokenType.~ expected, got 'int'
+ CCScriptTokenType.int 18:3
+ ERROR_ELEMENT 21:0 CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.<, CCScriptTokenType.=, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER or CCScriptTokenType.[ expected, got 'First'
  WHITE_SPACE 21:1
- CScriptTokenType.IDENTIFIER 22:5
+ CCScriptTokenType.IDENTIFIER 22:5
  WHITE_SPACE 27:1
- CScriptTokenType.= 28:1
+ CCScriptTokenType.= 28:1
  WHITE_SPACE 29:1
- CScriptTokenType.NUMBER_LITERAL 30:1
- CScriptTokenType., 31:1
- ERROR_ELEMENT 32:0 <scope ref>, <variable access expr>, CScriptTokenType.!, CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.*, CScriptTokenType.+, CScriptTokenType.++, CScriptTokenType.-, CScriptTokenType.--, CScriptTokenType.@, CScriptTokenType.BOOL_LITERAL, CScriptTokenType.FSTRING_START, CScriptTokenType.NUMBER_LITERAL, CScriptTokenType.STRING_LITERAL, CScriptTokenType.const, CScriptTokenType.int, CScriptTokenType.not, CScriptTokenType.nullptr, CScriptTokenType.void, CScriptTokenType.{ or CScriptTokenType.~ expected, got 'int'
+ CCScriptTokenType.NUMBER_LITERAL 30:1
+ CCScriptTokenType., 31:1
+ ERROR_ELEMENT 32:0 <scope ref>, <variable access expr>, CCScriptTokenType.!, CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.*, CCScriptTokenType.+, CCScriptTokenType.++, CCScriptTokenType.-, CCScriptTokenType.--, CCScriptTokenType.@, CCScriptTokenType.BOOL_LITERAL, CCScriptTokenType.FSTRING_START, CCScriptTokenType.NUMBER_LITERAL, CCScriptTokenType.STRING_LITERAL, CCScriptTokenType.const, CCScriptTokenType.int, CCScriptTokenType.not, CCScriptTokenType.nullptr, CCScriptTokenType.void, CCScriptTokenType.{ or CCScriptTokenType.~ expected, got 'int'
  WHITE_SPACE 32:1
- CScriptTokenType.int 33:3
- ERROR_ELEMENT 36:0 CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.<, CScriptTokenType.=, CScriptTokenType.@, CScriptTokenType.IDENTIFIER or CScriptTokenType.[ expected, got 'Se'
+ CCScriptTokenType.int 33:3
+ ERROR_ELEMENT 36:0 CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.<, CCScriptTokenType.=, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER or CCScriptTokenType.[ expected, got 'Se'
  WHITE_SPACE 36:1
- CScriptTokenType.IDENTIFIER 37:2
- ERROR_ELEMENT 39:0 CScriptTokenType.!, CScriptTokenType.!=, CScriptTokenType.%, CScriptTokenType.%=, CScriptTokenType.&, CScriptTokenType.&&, CScriptTokenType.&=, CScriptTokenType.(, CScriptTokenType.*, CScriptTokenType.**, CScriptTokenType.**=, CScriptTokenType.*=, CScriptTokenType.+, CScriptTokenType.++, CScriptTokenType.+=, CScriptTokenType.,, CScriptTokenType.-, CScriptTokenType.--, CScriptTokenType.-=, CScriptTokenType.., CScriptTokenType./, CScriptTokenType./=, CScriptTokenType.::, CScriptTokenType.;, CScriptTokenType.<, CScriptTokenType.<<, CScriptTokenType.<<=, CScriptTokenType.<=, CScriptTokenType.=, CScriptTokenType.==, CScriptTokenType.>, CScriptTokenType.>=, CScriptTokenType.>>=, CScriptTokenType.>>>=, CScriptTokenType.?, CScriptTokenType.@, CScriptTokenType.IDENTIFIER, CScriptTokenType.[, CScriptTokenType.^, CScriptTokenType.^=, CScriptTokenType.and, CScriptTokenType.is, CScriptTokenType.or, CScriptTokenType.xor, CScriptTokenType.|, CScriptTokenType.|= or CScriptTokenType.|| expected
+ CCScriptTokenType.IDENTIFIER 37:2
+ ERROR_ELEMENT 39:0 CCScriptTokenType.!, CCScriptTokenType.!=, CCScriptTokenType.%, CCScriptTokenType.%=, CCScriptTokenType.&, CCScriptTokenType.&&, CCScriptTokenType.&=, CCScriptTokenType.(, CCScriptTokenType.*, CCScriptTokenType.**, CCScriptTokenType.**=, CCScriptTokenType.*=, CCScriptTokenType.+, CCScriptTokenType.++, CCScriptTokenType.+=, CCScriptTokenType.,, CCScriptTokenType.-, CCScriptTokenType.--, CCScriptTokenType.-=, CCScriptTokenType.., CCScriptTokenType./, CCScriptTokenType./=, CCScriptTokenType.::, CCScriptTokenType.;, CCScriptTokenType.<, CCScriptTokenType.<<, CCScriptTokenType.<<=, CCScriptTokenType.<=, CCScriptTokenType.=, CCScriptTokenType.==, CCScriptTokenType.>, CCScriptTokenType.>=, CCScriptTokenType.>>=, CCScriptTokenType.>>>=, CCScriptTokenType.?, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER, CCScriptTokenType.[, CCScriptTokenType.^, CCScriptTokenType.^=, CCScriptTokenType.and, CCScriptTokenType.is, CCScriptTokenType.or, CCScriptTokenType.xor, CCScriptTokenType.|, CCScriptTokenType.|= or CCScriptTokenType.|| expected
 INPUT 52
-TOKEN CScriptTokenType.int 0:3 0
+TOKEN CCScriptTokenType.int 0:3 0
 TOKEN WHITE_SPACE 3:4 0
-TOKEN CScriptTokenType.IDENTIFIER 4:17 0
-TOKEN CScriptTokenType.( 17:18 0
-TOKEN CScriptTokenType.int 18:21 0
+TOKEN CCScriptTokenType.IDENTIFIER 4:17 0
+TOKEN CCScriptTokenType.( 17:18 0
+TOKEN CCScriptTokenType.int 18:21 0
 TOKEN WHITE_SPACE 21:22 0
-TOKEN CScriptTokenType.IDENTIFIER 22:27 0
+TOKEN CCScriptTokenType.IDENTIFIER 22:27 0
 TOKEN WHITE_SPACE 27:28 0
-TOKEN CScriptTokenType.= 28:29 0
+TOKEN CCScriptTokenType.= 28:29 0
 TOKEN WHITE_SPACE 29:30 0
-TOKEN CScriptTokenType.NUMBER_LITERAL 30:31 0
-TOKEN CScriptTokenType., 31:32 0
+TOKEN CCScriptTokenType.NUMBER_LITERAL 30:31 0
+TOKEN CCScriptTokenType., 31:32 0
 TOKEN WHITE_SPACE 32:33 0
-TOKEN CScriptTokenType.int 33:36 0
+TOKEN CCScriptTokenType.int 33:36 0
 TOKEN WHITE_SPACE 36:37 0
-TOKEN CScriptTokenType.IDENTIFIER 37:43 0
+TOKEN CCScriptTokenType.IDENTIFIER 37:43 0
 TOKEN WHITE_SPACE 43:44 0
-TOKEN CScriptTokenType.= 44:45 0
+TOKEN CCScriptTokenType.= 44:45 0
 TOKEN WHITE_SPACE 45:46 0
-TOKEN CScriptTokenType.NUMBER_LITERAL 46:47 0
-TOKEN CScriptTokenType., 47:48 0
+TOKEN CCScriptTokenType.NUMBER_LITERAL 46:47 0
+TOKEN CCScriptTokenType., 47:48 0
 TOKEN WHITE_SPACE 48:49 0
-TOKEN CScriptTokenType.int 49:52 0
+TOKEN CCScriptTokenType.int 49:52 0
 FILE 0:52
- CScriptTokenType.int 0:3
- ERROR_ELEMENT 3:0 CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.<, CScriptTokenType.=, CScriptTokenType.@, CScriptTokenType.IDENTIFIER or CScriptTokenType.[ expected, got 'DefaultTarget'
+ CCScriptTokenType.int 0:3
+ ERROR_ELEMENT 3:0 CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.<, CCScriptTokenType.=, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER or CCScriptTokenType.[ expected, got 'DefaultTarget'
  WHITE_SPACE 3:1
- CScriptTokenType.IDENTIFIER 4:13
- CScriptTokenType.( 17:1
- ERROR_ELEMENT 18:0 <scope ref>, <variable access expr>, CScriptTokenType.!, CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.), CScriptTokenType.*, CScriptTokenType.+, CScriptTokenType.++, CScriptTokenType.-, CScriptTokenType.--, CScriptTokenType.@, CScriptTokenType.BOOL_LITERAL, CScriptTokenType.FSTRING_START, CScriptTokenType.IDENTIFIER, CScriptTokenType.NUMBER_LITERAL, CScriptTokenType.STRING_LITERAL, CScriptTokenType.const, CScriptTokenType.int, CScriptTokenType.not, CScriptTokenType.nullptr, CScriptTokenType.void, CScriptTokenType.{ or CScriptTokenType.~ expected, got 'int'
- CScriptTokenType.int 18:3
- ERROR_ELEMENT 21:0 CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.<, CScriptTokenType.=, CScriptTokenType.@, CScriptTokenType.IDENTIFIER or CScriptTokenType.[ expected, got 'First'
+ CCScriptTokenType.IDENTIFIER 4:13
+ CCScriptTokenType.( 17:1
+ ERROR_ELEMENT 18:0 <scope ref>, <variable access expr>, CCScriptTokenType.!, CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.), CCScriptTokenType.*, CCScriptTokenType.+, CCScriptTokenType.++, CCScriptTokenType.-, CCScriptTokenType.--, CCScriptTokenType.@, CCScriptTokenType.BOOL_LITERAL, CCScriptTokenType.FSTRING_START, CCScriptTokenType.IDENTIFIER, CCScriptTokenType.NUMBER_LITERAL, CCScriptTokenType.STRING_LITERAL, CCScriptTokenType.const, CCScriptTokenType.int, CCScriptTokenType.not, CCScriptTokenType.nullptr, CCScriptTokenType.void, CCScriptTokenType.{ or CCScriptTokenType.~ expected, got 'int'
+ CCScriptTokenType.int 18:3
+ ERROR_ELEMENT 21:0 CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.<, CCScriptTokenType.=, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER or CCScriptTokenType.[ expected, got 'First'
  WHITE_SPACE 21:1
- CScriptTokenType.IDENTIFIER 22:5
+ CCScriptTokenType.IDENTIFIER 22:5
  WHITE_SPACE 27:1
- CScriptTokenType.= 28:1
+ CCScriptTokenType.= 28:1
  WHITE_SPACE 29:1
- CScriptTokenType.NUMBER_LITERAL 30:1
- CScriptTokenType., 31:1
- ERROR_ELEMENT 32:0 <scope ref>, <variable access expr>, CScriptTokenType.!, CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.*, CScriptTokenType.+, CScriptTokenType.++, CScriptTokenType.-, CScriptTokenType.--, CScriptTokenType.@, CScriptTokenType.BOOL_LITERAL, CScriptTokenType.FSTRING_START, CScriptTokenType.NUMBER_LITERAL, CScriptTokenType.STRING_LITERAL, CScriptTokenType.const, CScriptTokenType.int, CScriptTokenType.not, CScriptTokenType.nullptr, CScriptTokenType.void, CScriptTokenType.{ or CScriptTokenType.~ expected, got 'int'
+ CCScriptTokenType.NUMBER_LITERAL 30:1
+ CCScriptTokenType., 31:1
+ ERROR_ELEMENT 32:0 <scope ref>, <variable access expr>, CCScriptTokenType.!, CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.*, CCScriptTokenType.+, CCScriptTokenType.++, CCScriptTokenType.-, CCScriptTokenType.--, CCScriptTokenType.@, CCScriptTokenType.BOOL_LITERAL, CCScriptTokenType.FSTRING_START, CCScriptTokenType.NUMBER_LITERAL, CCScriptTokenType.STRING_LITERAL, CCScriptTokenType.const, CCScriptTokenType.int, CCScriptTokenType.not, CCScriptTokenType.nullptr, CCScriptTokenType.void, CCScriptTokenType.{ or CCScriptTokenType.~ expected, got 'int'
  WHITE_SPACE 32:1
- CScriptTokenType.int 33:3
- ERROR_ELEMENT 36:0 CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.<, CScriptTokenType.=, CScriptTokenType.@, CScriptTokenType.IDENTIFIER or CScriptTokenType.[ expected, got 'Second'
+ CCScriptTokenType.int 33:3
+ ERROR_ELEMENT 36:0 CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.<, CCScriptTokenType.=, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER or CCScriptTokenType.[ expected, got 'Second'
  WHITE_SPACE 36:1
- CScriptTokenType.IDENTIFIER 37:6
+ CCScriptTokenType.IDENTIFIER 37:6
  WHITE_SPACE 43:1
- CScriptTokenType.= 44:1
+ CCScriptTokenType.= 44:1
  WHITE_SPACE 45:1
- CScriptTokenType.NUMBER_LITERAL 46:1
- CScriptTokenType., 47:1
- ERROR_ELEMENT 48:0 <scope ref>, <variable access expr>, CScriptTokenType.!, CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.*, CScriptTokenType.+, CScriptTokenType.++, CScriptTokenType.-, CScriptTokenType.--, CScriptTokenType.@, CScriptTokenType.BOOL_LITERAL, CScriptTokenType.FSTRING_START, CScriptTokenType.NUMBER_LITERAL, CScriptTokenType.STRING_LITERAL, CScriptTokenType.const, CScriptTokenType.int, CScriptTokenType.not, CScriptTokenType.nullptr, CScriptTokenType.void, CScriptTokenType.{ or CScriptTokenType.~ expected, got 'int'
+ CCScriptTokenType.NUMBER_LITERAL 46:1
+ CCScriptTokenType., 47:1
+ ERROR_ELEMENT 48:0 <scope ref>, <variable access expr>, CCScriptTokenType.!, CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.*, CCScriptTokenType.+, CCScriptTokenType.++, CCScriptTokenType.-, CCScriptTokenType.--, CCScriptTokenType.@, CCScriptTokenType.BOOL_LITERAL, CCScriptTokenType.FSTRING_START, CCScriptTokenType.NUMBER_LITERAL, CCScriptTokenType.STRING_LITERAL, CCScriptTokenType.const, CCScriptTokenType.int, CCScriptTokenType.not, CCScriptTokenType.nullptr, CCScriptTokenType.void, CCScriptTokenType.{ or CCScriptTokenType.~ expected, got 'int'
  WHITE_SPACE 48:1
- CScriptTokenType.int 49:3
- ERROR_ELEMENT 52:0 CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.<, CScriptTokenType.=, CScriptTokenType.@, CScriptTokenType.IDENTIFIER or CScriptTokenType.[ expected
+ CCScriptTokenType.int 49:3
+ ERROR_ELEMENT 52:0 CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.<, CCScriptTokenType.=, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER or CCScriptTokenType.[ expected
 INPUT 65
-TOKEN CScriptTokenType.int 0:3 0
+TOKEN CCScriptTokenType.int 0:3 0
 TOKEN WHITE_SPACE 3:4 0
-TOKEN CScriptTokenType.IDENTIFIER 4:17 0
-TOKEN CScriptTokenType.( 17:18 0
-TOKEN CScriptTokenType.int 18:21 0
+TOKEN CCScriptTokenType.IDENTIFIER 4:17 0
+TOKEN CCScriptTokenType.( 17:18 0
+TOKEN CCScriptTokenType.int 18:21 0
 TOKEN WHITE_SPACE 21:22 0
-TOKEN CScriptTokenType.IDENTIFIER 22:27 0
+TOKEN CCScriptTokenType.IDENTIFIER 22:27 0
 TOKEN WHITE_SPACE 27:28 0
-TOKEN CScriptTokenType.= 28:29 0
+TOKEN CCScriptTokenType.= 28:29 0
 TOKEN WHITE_SPACE 29:30 0
-TOKEN CScriptTokenType.NUMBER_LITERAL 30:31 0
-TOKEN CScriptTokenType., 31:32 0
+TOKEN CCScriptTokenType.NUMBER_LITERAL 30:31 0
+TOKEN CCScriptTokenType., 31:32 0
 TOKEN WHITE_SPACE 32:33 0
-TOKEN CScriptTokenType.int 33:36 0
+TOKEN CCScriptTokenType.int 33:36 0
 TOKEN WHITE_SPACE 36:37 0
-TOKEN CScriptTokenType.IDENTIFIER 37:43 0
+TOKEN CCScriptTokenType.IDENTIFIER 37:43 0
 TOKEN WHITE_SPACE 43:44 0
-TOKEN CScriptTokenType.= 44:45 0
+TOKEN CCScriptTokenType.= 44:45 0
 TOKEN WHITE_SPACE 45:46 0
-TOKEN CScriptTokenType.NUMBER_LITERAL 46:47 0
-TOKEN CScriptTokenType., 47:48 0
+TOKEN CCScriptTokenType.NUMBER_LITERAL 46:47 0
+TOKEN CCScriptTokenType., 47:48 0
 TOKEN WHITE_SPACE 48:49 0
-TOKEN CScriptTokenType.int 49:52 0
+TOKEN CCScriptTokenType.int 49:52 0
 TOKEN WHITE_SPACE 52:53 0
-TOKEN CScriptTokenType.IDENTIFIER 53:58 0
+TOKEN CCScriptTokenType.IDENTIFIER 53:58 0
 TOKEN WHITE_SPACE 58:59 0
-TOKEN CScriptTokenType.= 59:60 0
+TOKEN CCScriptTokenType.= 59:60 0
 TOKEN WHITE_SPACE 60:61 0
-TOKEN CScriptTokenType.NUMBER_LITERAL 61:62 0
-TOKEN CScriptTokenType.) 62:63 0
+TOKEN CCScriptTokenType.NUMBER_LITERAL 61:62 0
+TOKEN CCScriptTokenType.) 62:63 0
 TOKEN WHITE_SPACE 63:64 0
-TOKEN CScriptTokenType.{ 64:65 0
+TOKEN CCScriptTokenType.{ 64:65 0
 FILE 0:65
- CScriptTokenType.int 0:3
- ERROR_ELEMENT 3:0 CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.<, CScriptTokenType.=, CScriptTokenType.@, CScriptTokenType.IDENTIFIER or CScriptTokenType.[ expected, got 'DefaultTarget'
+ CCScriptTokenType.int 0:3
+ ERROR_ELEMENT 3:0 CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.<, CCScriptTokenType.=, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER or CCScriptTokenType.[ expected, got 'DefaultTarget'
  WHITE_SPACE 3:1
- CScriptTokenType.IDENTIFIER 4:13
- CScriptTokenType.( 17:1
- ERROR_ELEMENT 18:0 <scope ref>, <variable access expr>, CScriptTokenType.!, CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.), CScriptTokenType.*, CScriptTokenType.+, CScriptTokenType.++, CScriptTokenType.-, CScriptTokenType.--, CScriptTokenType.@, CScriptTokenType.BOOL_LITERAL, CScriptTokenType.FSTRING_START, CScriptTokenType.IDENTIFIER, CScriptTokenType.NUMBER_LITERAL, CScriptTokenType.STRING_LITERAL, CScriptTokenType.const, CScriptTokenType.int, CScriptTokenType.not, CScriptTokenType.nullptr, CScriptTokenType.void, CScriptTokenType.{ or CScriptTokenType.~ expected, got 'int'
- CScriptTokenType.int 18:3
- ERROR_ELEMENT 21:0 CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.<, CScriptTokenType.=, CScriptTokenType.@, CScriptTokenType.IDENTIFIER or CScriptTokenType.[ expected, got 'First'
+ CCScriptTokenType.IDENTIFIER 4:13
+ CCScriptTokenType.( 17:1
+ ERROR_ELEMENT 18:0 <scope ref>, <variable access expr>, CCScriptTokenType.!, CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.), CCScriptTokenType.*, CCScriptTokenType.+, CCScriptTokenType.++, CCScriptTokenType.-, CCScriptTokenType.--, CCScriptTokenType.@, CCScriptTokenType.BOOL_LITERAL, CCScriptTokenType.FSTRING_START, CCScriptTokenType.IDENTIFIER, CCScriptTokenType.NUMBER_LITERAL, CCScriptTokenType.STRING_LITERAL, CCScriptTokenType.const, CCScriptTokenType.int, CCScriptTokenType.not, CCScriptTokenType.nullptr, CCScriptTokenType.void, CCScriptTokenType.{ or CCScriptTokenType.~ expected, got 'int'
+ CCScriptTokenType.int 18:3
+ ERROR_ELEMENT 21:0 CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.<, CCScriptTokenType.=, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER or CCScriptTokenType.[ expected, got 'First'
  WHITE_SPACE 21:1
- CScriptTokenType.IDENTIFIER 22:5
+ CCScriptTokenType.IDENTIFIER 22:5
  WHITE_SPACE 27:1
- CScriptTokenType.= 28:1
+ CCScriptTokenType.= 28:1
  WHITE_SPACE 29:1
- CScriptTokenType.NUMBER_LITERAL 30:1
- CScriptTokenType., 31:1
- ERROR_ELEMENT 32:0 <scope ref>, <variable access expr>, CScriptTokenType.!, CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.*, CScriptTokenType.+, CScriptTokenType.++, CScriptTokenType.-, CScriptTokenType.--, CScriptTokenType.@, CScriptTokenType.BOOL_LITERAL, CScriptTokenType.FSTRING_START, CScriptTokenType.NUMBER_LITERAL, CScriptTokenType.STRING_LITERAL, CScriptTokenType.const, CScriptTokenType.int, CScriptTokenType.not, CScriptTokenType.nullptr, CScriptTokenType.void, CScriptTokenType.{ or CScriptTokenType.~ expected, got 'int'
+ CCScriptTokenType.NUMBER_LITERAL 30:1
+ CCScriptTokenType., 31:1
+ ERROR_ELEMENT 32:0 <scope ref>, <variable access expr>, CCScriptTokenType.!, CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.*, CCScriptTokenType.+, CCScriptTokenType.++, CCScriptTokenType.-, CCScriptTokenType.--, CCScriptTokenType.@, CCScriptTokenType.BOOL_LITERAL, CCScriptTokenType.FSTRING_START, CCScriptTokenType.NUMBER_LITERAL, CCScriptTokenType.STRING_LITERAL, CCScriptTokenType.const, CCScriptTokenType.int, CCScriptTokenType.not, CCScriptTokenType.nullptr, CCScriptTokenType.void, CCScriptTokenType.{ or CCScriptTokenType.~ expected, got 'int'
  WHITE_SPACE 32:1
- CScriptTokenType.int 33:3
- ERROR_ELEMENT 36:0 CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.<, CScriptTokenType.=, CScriptTokenType.@, CScriptTokenType.IDENTIFIER or CScriptTokenType.[ expected, got 'Second'
+ CCScriptTokenType.int 33:3
+ ERROR_ELEMENT 36:0 CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.<, CCScriptTokenType.=, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER or CCScriptTokenType.[ expected, got 'Second'
  WHITE_SPACE 36:1
- CScriptTokenType.IDENTIFIER 37:6
+ CCScriptTokenType.IDENTIFIER 37:6
  WHITE_SPACE 43:1
- CScriptTokenType.= 44:1
+ CCScriptTokenType.= 44:1
  WHITE_SPACE 45:1
- CScriptTokenType.NUMBER_LITERAL 46:1
- CScriptTokenType., 47:1
- ERROR_ELEMENT 48:0 <scope ref>, <variable access expr>, CScriptTokenType.!, CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.*, CScriptTokenType.+, CScriptTokenType.++, CScriptTokenType.-, CScriptTokenType.--, CScriptTokenType.@, CScriptTokenType.BOOL_LITERAL, CScriptTokenType.FSTRING_START, CScriptTokenType.NUMBER_LITERAL, CScriptTokenType.STRING_LITERAL, CScriptTokenType.const, CScriptTokenType.int, CScriptTokenType.not, CScriptTokenType.nullptr, CScriptTokenType.void, CScriptTokenType.{ or CScriptTokenType.~ expected, got 'int'
+ CCScriptTokenType.NUMBER_LITERAL 46:1
+ CCScriptTokenType., 47:1
+ ERROR_ELEMENT 48:0 <scope ref>, <variable access expr>, CCScriptTokenType.!, CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.*, CCScriptTokenType.+, CCScriptTokenType.++, CCScriptTokenType.-, CCScriptTokenType.--, CCScriptTokenType.@, CCScriptTokenType.BOOL_LITERAL, CCScriptTokenType.FSTRING_START, CCScriptTokenType.NUMBER_LITERAL, CCScriptTokenType.STRING_LITERAL, CCScriptTokenType.const, CCScriptTokenType.int, CCScriptTokenType.not, CCScriptTokenType.nullptr, CCScriptTokenType.void, CCScriptTokenType.{ or CCScriptTokenType.~ expected, got 'int'
  WHITE_SPACE 48:1
- CScriptTokenType.int 49:3
- ERROR_ELEMENT 52:0 CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.<, CScriptTokenType.=, CScriptTokenType.@, CScriptTokenType.IDENTIFIER or CScriptTokenType.[ expected, got 'Third'
+ CCScriptTokenType.int 49:3
+ ERROR_ELEMENT 52:0 CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.<, CCScriptTokenType.=, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER or CCScriptTokenType.[ expected, got 'Third'
  WHITE_SPACE 52:1
- CScriptTokenType.IDENTIFIER 53:5
+ CCScriptTokenType.IDENTIFIER 53:5
  WHITE_SPACE 58:1
- CScriptTokenType.= 59:1
+ CCScriptTokenType.= 59:1
  WHITE_SPACE 60:1
- CScriptTokenType.NUMBER_LITERAL 61:1
- ERROR_ELEMENT 62:1 CScriptTokenType.!, CScriptTokenType.!=, CScriptTokenType.%, CScriptTokenType.%=, CScriptTokenType.&, CScriptTokenType.&&, CScriptTokenType.&=, CScriptTokenType.(, CScriptTokenType.*, CScriptTokenType.**, CScriptTokenType.**=, CScriptTokenType.*=, CScriptTokenType.+, CScriptTokenType.++, CScriptTokenType.+=, CScriptTokenType.,, CScriptTokenType.-, CScriptTokenType.--, CScriptTokenType.-=, CScriptTokenType.., CScriptTokenType./, CScriptTokenType./=, CScriptTokenType.::, CScriptTokenType.;, CScriptTokenType.<, CScriptTokenType.<<, CScriptTokenType.<<=, CScriptTokenType.<=, CScriptTokenType.=, CScriptTokenType.==, CScriptTokenType.>, CScriptTokenType.>=, CScriptTokenType.>>=, CScriptTokenType.>>>=, CScriptTokenType.?, CScriptTokenType.[, CScriptTokenType.^, CScriptTokenType.^=, CScriptTokenType.and, CScriptTokenType.is, CScriptTokenType.or, CScriptTokenType.xor, CScriptTokenType.|, CScriptTokenType.|= or CScriptTokenType.|| expected, got ')'
-  CScriptTokenType.) 62:1
+ CCScriptTokenType.NUMBER_LITERAL 61:1
+ ERROR_ELEMENT 62:1 CCScriptTokenType.!, CCScriptTokenType.!=, CCScriptTokenType.%, CCScriptTokenType.%=, CCScriptTokenType.&, CCScriptTokenType.&&, CCScriptTokenType.&=, CCScriptTokenType.(, CCScriptTokenType.*, CCScriptTokenType.**, CCScriptTokenType.**=, CCScriptTokenType.*=, CCScriptTokenType.+, CCScriptTokenType.++, CCScriptTokenType.+=, CCScriptTokenType.,, CCScriptTokenType.-, CCScriptTokenType.--, CCScriptTokenType.-=, CCScriptTokenType.., CCScriptTokenType./, CCScriptTokenType./=, CCScriptTokenType.::, CCScriptTokenType.;, CCScriptTokenType.<, CCScriptTokenType.<<, CCScriptTokenType.<<=, CCScriptTokenType.<=, CCScriptTokenType.=, CCScriptTokenType.==, CCScriptTokenType.>, CCScriptTokenType.>=, CCScriptTokenType.>>=, CCScriptTokenType.>>>=, CCScriptTokenType.?, CCScriptTokenType.[, CCScriptTokenType.^, CCScriptTokenType.^=, CCScriptTokenType.and, CCScriptTokenType.is, CCScriptTokenType.or, CCScriptTokenType.xor, CCScriptTokenType.|, CCScriptTokenType.|= or CCScriptTokenType.|| expected, got ')'
+  CCScriptTokenType.) 62:1
  WHITE_SPACE 63:1
- CScriptTokenType.{ 64:1
- ERROR_ELEMENT 65:0 <unary expr> or CScriptTokenType.} expected
+ CCScriptTokenType.{ 64:1
+ ERROR_ELEMENT 65:0 <unary expr> or CCScriptTokenType.} expected
 INPUT 78
-TOKEN CScriptTokenType.int 0:3 0
+TOKEN CCScriptTokenType.int 0:3 0
 TOKEN WHITE_SPACE 3:4 0
-TOKEN CScriptTokenType.IDENTIFIER 4:17 0
-TOKEN CScriptTokenType.( 17:18 0
-TOKEN CScriptTokenType.int 18:21 0
+TOKEN CCScriptTokenType.IDENTIFIER 4:17 0
+TOKEN CCScriptTokenType.( 17:18 0
+TOKEN CCScriptTokenType.int 18:21 0
 TOKEN WHITE_SPACE 21:22 0
-TOKEN CScriptTokenType.IDENTIFIER 22:27 0
+TOKEN CCScriptTokenType.IDENTIFIER 22:27 0
 TOKEN WHITE_SPACE 27:28 0
-TOKEN CScriptTokenType.= 28:29 0
+TOKEN CCScriptTokenType.= 28:29 0
 TOKEN WHITE_SPACE 29:30 0
-TOKEN CScriptTokenType.NUMBER_LITERAL 30:31 0
-TOKEN CScriptTokenType., 31:32 0
+TOKEN CCScriptTokenType.NUMBER_LITERAL 30:31 0
+TOKEN CCScriptTokenType., 31:32 0
 TOKEN WHITE_SPACE 32:33 0
-TOKEN CScriptTokenType.int 33:36 0
+TOKEN CCScriptTokenType.int 33:36 0
 TOKEN WHITE_SPACE 36:37 0
-TOKEN CScriptTokenType.IDENTIFIER 37:43 0
+TOKEN CCScriptTokenType.IDENTIFIER 37:43 0
 TOKEN WHITE_SPACE 43:44 0
-TOKEN CScriptTokenType.= 44:45 0
+TOKEN CCScriptTokenType.= 44:45 0
 TOKEN WHITE_SPACE 45:46 0
-TOKEN CScriptTokenType.NUMBER_LITERAL 46:47 0
-TOKEN CScriptTokenType., 47:48 0
+TOKEN CCScriptTokenType.NUMBER_LITERAL 46:47 0
+TOKEN CCScriptTokenType., 47:48 0
 TOKEN WHITE_SPACE 48:49 0
-TOKEN CScriptTokenType.int 49:52 0
+TOKEN CCScriptTokenType.int 49:52 0
 TOKEN WHITE_SPACE 52:53 0
-TOKEN CScriptTokenType.IDENTIFIER 53:58 0
+TOKEN CCScriptTokenType.IDENTIFIER 53:58 0
 TOKEN WHITE_SPACE 58:59 0
-TOKEN CScriptTokenType.= 59:60 0
+TOKEN CCScriptTokenType.= 59:60 0
 TOKEN WHITE_SPACE 60:61 0
-TOKEN CScriptTokenType.NUMBER_LITERAL 61:62 0
-TOKEN CScriptTokenType.) 62:63 0
+TOKEN CCScriptTokenType.NUMBER_LITERAL 61:62 0
+TOKEN CCScriptTokenType.) 62:63 0
 TOKEN WHITE_SPACE 63:64 0
-TOKEN CScriptTokenType.{ 64:65 0
+TOKEN CCScriptTokenType.{ 64:65 0
 TOKEN WHITE_SPACE 65:66 0
-TOKEN CScriptTokenType.return 66:72 0
+TOKEN CCScriptTokenType.return 66:72 0
 TOKEN WHITE_SPACE 72:73 0
-TOKEN CScriptTokenType.IDENTIFIER 73:78 0
+TOKEN CCScriptTokenType.IDENTIFIER 73:78 0
 FILE 0:78
- CScriptTokenType.int 0:3
- ERROR_ELEMENT 3:0 CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.<, CScriptTokenType.=, CScriptTokenType.@, CScriptTokenType.IDENTIFIER or CScriptTokenType.[ expected, got 'DefaultTarget'
+ CCScriptTokenType.int 0:3
+ ERROR_ELEMENT 3:0 CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.<, CCScriptTokenType.=, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER or CCScriptTokenType.[ expected, got 'DefaultTarget'
  WHITE_SPACE 3:1
- CScriptTokenType.IDENTIFIER 4:13
- CScriptTokenType.( 17:1
- ERROR_ELEMENT 18:0 <scope ref>, <variable access expr>, CScriptTokenType.!, CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.), CScriptTokenType.*, CScriptTokenType.+, CScriptTokenType.++, CScriptTokenType.-, CScriptTokenType.--, CScriptTokenType.@, CScriptTokenType.BOOL_LITERAL, CScriptTokenType.FSTRING_START, CScriptTokenType.IDENTIFIER, CScriptTokenType.NUMBER_LITERAL, CScriptTokenType.STRING_LITERAL, CScriptTokenType.const, CScriptTokenType.int, CScriptTokenType.not, CScriptTokenType.nullptr, CScriptTokenType.void, CScriptTokenType.{ or CScriptTokenType.~ expected, got 'int'
- CScriptTokenType.int 18:3
- ERROR_ELEMENT 21:0 CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.<, CScriptTokenType.=, CScriptTokenType.@, CScriptTokenType.IDENTIFIER or CScriptTokenType.[ expected, got 'First'
+ CCScriptTokenType.IDENTIFIER 4:13
+ CCScriptTokenType.( 17:1
+ ERROR_ELEMENT 18:0 <scope ref>, <variable access expr>, CCScriptTokenType.!, CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.), CCScriptTokenType.*, CCScriptTokenType.+, CCScriptTokenType.++, CCScriptTokenType.-, CCScriptTokenType.--, CCScriptTokenType.@, CCScriptTokenType.BOOL_LITERAL, CCScriptTokenType.FSTRING_START, CCScriptTokenType.IDENTIFIER, CCScriptTokenType.NUMBER_LITERAL, CCScriptTokenType.STRING_LITERAL, CCScriptTokenType.const, CCScriptTokenType.int, CCScriptTokenType.not, CCScriptTokenType.nullptr, CCScriptTokenType.void, CCScriptTokenType.{ or CCScriptTokenType.~ expected, got 'int'
+ CCScriptTokenType.int 18:3
+ ERROR_ELEMENT 21:0 CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.<, CCScriptTokenType.=, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER or CCScriptTokenType.[ expected, got 'First'
  WHITE_SPACE 21:1
- CScriptTokenType.IDENTIFIER 22:5
+ CCScriptTokenType.IDENTIFIER 22:5
  WHITE_SPACE 27:1
- CScriptTokenType.= 28:1
+ CCScriptTokenType.= 28:1
  WHITE_SPACE 29:1
- CScriptTokenType.NUMBER_LITERAL 30:1
- CScriptTokenType., 31:1
- ERROR_ELEMENT 32:0 <scope ref>, <variable access expr>, CScriptTokenType.!, CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.*, CScriptTokenType.+, CScriptTokenType.++, CScriptTokenType.-, CScriptTokenType.--, CScriptTokenType.@, CScriptTokenType.BOOL_LITERAL, CScriptTokenType.FSTRING_START, CScriptTokenType.NUMBER_LITERAL, CScriptTokenType.STRING_LITERAL, CScriptTokenType.const, CScriptTokenType.int, CScriptTokenType.not, CScriptTokenType.nullptr, CScriptTokenType.void, CScriptTokenType.{ or CScriptTokenType.~ expected, got 'int'
+ CCScriptTokenType.NUMBER_LITERAL 30:1
+ CCScriptTokenType., 31:1
+ ERROR_ELEMENT 32:0 <scope ref>, <variable access expr>, CCScriptTokenType.!, CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.*, CCScriptTokenType.+, CCScriptTokenType.++, CCScriptTokenType.-, CCScriptTokenType.--, CCScriptTokenType.@, CCScriptTokenType.BOOL_LITERAL, CCScriptTokenType.FSTRING_START, CCScriptTokenType.NUMBER_LITERAL, CCScriptTokenType.STRING_LITERAL, CCScriptTokenType.const, CCScriptTokenType.int, CCScriptTokenType.not, CCScriptTokenType.nullptr, CCScriptTokenType.void, CCScriptTokenType.{ or CCScriptTokenType.~ expected, got 'int'
  WHITE_SPACE 32:1
- CScriptTokenType.int 33:3
- ERROR_ELEMENT 36:0 CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.<, CScriptTokenType.=, CScriptTokenType.@, CScriptTokenType.IDENTIFIER or CScriptTokenType.[ expected, got 'Second'
+ CCScriptTokenType.int 33:3
+ ERROR_ELEMENT 36:0 CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.<, CCScriptTokenType.=, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER or CCScriptTokenType.[ expected, got 'Second'
  WHITE_SPACE 36:1
- CScriptTokenType.IDENTIFIER 37:6
+ CCScriptTokenType.IDENTIFIER 37:6
  WHITE_SPACE 43:1
- CScriptTokenType.= 44:1
+ CCScriptTokenType.= 44:1
  WHITE_SPACE 45:1
- CScriptTokenType.NUMBER_LITERAL 46:1
- CScriptTokenType., 47:1
- ERROR_ELEMENT 48:0 <scope ref>, <variable access expr>, CScriptTokenType.!, CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.*, CScriptTokenType.+, CScriptTokenType.++, CScriptTokenType.-, CScriptTokenType.--, CScriptTokenType.@, CScriptTokenType.BOOL_LITERAL, CScriptTokenType.FSTRING_START, CScriptTokenType.NUMBER_LITERAL, CScriptTokenType.STRING_LITERAL, CScriptTokenType.const, CScriptTokenType.int, CScriptTokenType.not, CScriptTokenType.nullptr, CScriptTokenType.void, CScriptTokenType.{ or CScriptTokenType.~ expected, got 'int'
+ CCScriptTokenType.NUMBER_LITERAL 46:1
+ CCScriptTokenType., 47:1
+ ERROR_ELEMENT 48:0 <scope ref>, <variable access expr>, CCScriptTokenType.!, CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.*, CCScriptTokenType.+, CCScriptTokenType.++, CCScriptTokenType.-, CCScriptTokenType.--, CCScriptTokenType.@, CCScriptTokenType.BOOL_LITERAL, CCScriptTokenType.FSTRING_START, CCScriptTokenType.NUMBER_LITERAL, CCScriptTokenType.STRING_LITERAL, CCScriptTokenType.const, CCScriptTokenType.int, CCScriptTokenType.not, CCScriptTokenType.nullptr, CCScriptTokenType.void, CCScriptTokenType.{ or CCScriptTokenType.~ expected, got 'int'
  WHITE_SPACE 48:1
- CScriptTokenType.int 49:3
- ERROR_ELEMENT 52:0 CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.<, CScriptTokenType.=, CScriptTokenType.@, CScriptTokenType.IDENTIFIER or CScriptTokenType.[ expected, got 'Third'
+ CCScriptTokenType.int 49:3
+ ERROR_ELEMENT 52:0 CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.<, CCScriptTokenType.=, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER or CCScriptTokenType.[ expected, got 'Third'
  WHITE_SPACE 52:1
- CScriptTokenType.IDENTIFIER 53:5
+ CCScriptTokenType.IDENTIFIER 53:5
  WHITE_SPACE 58:1
- CScriptTokenType.= 59:1
+ CCScriptTokenType.= 59:1
  WHITE_SPACE 60:1
- CScriptTokenType.NUMBER_LITERAL 61:1
- ERROR_ELEMENT 62:1 CScriptTokenType.!, CScriptTokenType.!=, CScriptTokenType.%, CScriptTokenType.%=, CScriptTokenType.&, CScriptTokenType.&&, CScriptTokenType.&=, CScriptTokenType.(, CScriptTokenType.*, CScriptTokenType.**, CScriptTokenType.**=, CScriptTokenType.*=, CScriptTokenType.+, CScriptTokenType.++, CScriptTokenType.+=, CScriptTokenType.,, CScriptTokenType.-, CScriptTokenType.--, CScriptTokenType.-=, CScriptTokenType.., CScriptTokenType./, CScriptTokenType./=, CScriptTokenType.::, CScriptTokenType.;, CScriptTokenType.<, CScriptTokenType.<<, CScriptTokenType.<<=, CScriptTokenType.<=, CScriptTokenType.=, CScriptTokenType.==, CScriptTokenType.>, CScriptTokenType.>=, CScriptTokenType.>>=, CScriptTokenType.>>>=, CScriptTokenType.?, CScriptTokenType.[, CScriptTokenType.^, CScriptTokenType.^=, CScriptTokenType.and, CScriptTokenType.is, CScriptTokenType.or, CScriptTokenType.xor, CScriptTokenType.|, CScriptTokenType.|= or CScriptTokenType.|| expected, got ')'
-  CScriptTokenType.) 62:1
+ CCScriptTokenType.NUMBER_LITERAL 61:1
+ ERROR_ELEMENT 62:1 CCScriptTokenType.!, CCScriptTokenType.!=, CCScriptTokenType.%, CCScriptTokenType.%=, CCScriptTokenType.&, CCScriptTokenType.&&, CCScriptTokenType.&=, CCScriptTokenType.(, CCScriptTokenType.*, CCScriptTokenType.**, CCScriptTokenType.**=, CCScriptTokenType.*=, CCScriptTokenType.+, CCScriptTokenType.++, CCScriptTokenType.+=, CCScriptTokenType.,, CCScriptTokenType.-, CCScriptTokenType.--, CCScriptTokenType.-=, CCScriptTokenType.., CCScriptTokenType./, CCScriptTokenType./=, CCScriptTokenType.::, CCScriptTokenType.;, CCScriptTokenType.<, CCScriptTokenType.<<, CCScriptTokenType.<<=, CCScriptTokenType.<=, CCScriptTokenType.=, CCScriptTokenType.==, CCScriptTokenType.>, CCScriptTokenType.>=, CCScriptTokenType.>>=, CCScriptTokenType.>>>=, CCScriptTokenType.?, CCScriptTokenType.[, CCScriptTokenType.^, CCScriptTokenType.^=, CCScriptTokenType.and, CCScriptTokenType.is, CCScriptTokenType.or, CCScriptTokenType.xor, CCScriptTokenType.|, CCScriptTokenType.|= or CCScriptTokenType.|| expected, got ')'
+  CCScriptTokenType.) 62:1
  WHITE_SPACE 63:1
- CScriptTokenType.{ 64:1
+ CCScriptTokenType.{ 64:1
  WHITE_SPACE 65:1
- CScriptTokenType.return 66:6
+ CCScriptTokenType.return 66:6
  ERROR_ELEMENT 72:0 'First' unexpected
  WHITE_SPACE 72:1
- CScriptTokenType.IDENTIFIER 73:5
- ERROR_ELEMENT 78:0 CScriptTokenType.!, CScriptTokenType.!=, CScriptTokenType.%, CScriptTokenType.%=, CScriptTokenType.&, CScriptTokenType.&&, CScriptTokenType.&=, CScriptTokenType.(, CScriptTokenType.*, CScriptTokenType.**, CScriptTokenType.**=, CScriptTokenType.*=, CScriptTokenType.+, CScriptTokenType.++, CScriptTokenType.+=, CScriptTokenType.,, CScriptTokenType.-, CScriptTokenType.--, CScriptTokenType.-=, CScriptTokenType.., CScriptTokenType./, CScriptTokenType./=, CScriptTokenType.::, CScriptTokenType.;, CScriptTokenType.<, CScriptTokenType.<<, CScriptTokenType.<<=, CScriptTokenType.<=, CScriptTokenType.=, CScriptTokenType.==, CScriptTokenType.>, CScriptTokenType.>=, CScriptTokenType.>>=, CScriptTokenType.>>>=, CScriptTokenType.?, CScriptTokenType.@, CScriptTokenType.IDENTIFIER, CScriptTokenType.[, CScriptTokenType.^, CScriptTokenType.^=, CScriptTokenType.and, CScriptTokenType.is, CScriptTokenType.or, CScriptTokenType.xor, CScriptTokenType.|, CScriptTokenType.|= or CScriptTokenType.|| expected
+ CCScriptTokenType.IDENTIFIER 73:5
+ ERROR_ELEMENT 78:0 CCScriptTokenType.!, CCScriptTokenType.!=, CCScriptTokenType.%, CCScriptTokenType.%=, CCScriptTokenType.&, CCScriptTokenType.&&, CCScriptTokenType.&=, CCScriptTokenType.(, CCScriptTokenType.*, CCScriptTokenType.**, CCScriptTokenType.**=, CCScriptTokenType.*=, CCScriptTokenType.+, CCScriptTokenType.++, CCScriptTokenType.+=, CCScriptTokenType.,, CCScriptTokenType.-, CCScriptTokenType.--, CCScriptTokenType.-=, CCScriptTokenType.., CCScriptTokenType./, CCScriptTokenType./=, CCScriptTokenType.::, CCScriptTokenType.;, CCScriptTokenType.<, CCScriptTokenType.<<, CCScriptTokenType.<<=, CCScriptTokenType.<=, CCScriptTokenType.=, CCScriptTokenType.==, CCScriptTokenType.>, CCScriptTokenType.>=, CCScriptTokenType.>>=, CCScriptTokenType.>>>=, CCScriptTokenType.?, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER, CCScriptTokenType.[, CCScriptTokenType.^, CCScriptTokenType.^=, CCScriptTokenType.and, CCScriptTokenType.is, CCScriptTokenType.or, CCScriptTokenType.xor, CCScriptTokenType.|, CCScriptTokenType.|= or CCScriptTokenType.|| expected
 INPUT 91
-TOKEN CScriptTokenType.int 0:3 0
+TOKEN CCScriptTokenType.int 0:3 0
 TOKEN WHITE_SPACE 3:4 0
-TOKEN CScriptTokenType.IDENTIFIER 4:17 0
-TOKEN CScriptTokenType.( 17:18 0
-TOKEN CScriptTokenType.int 18:21 0
+TOKEN CCScriptTokenType.IDENTIFIER 4:17 0
+TOKEN CCScriptTokenType.( 17:18 0
+TOKEN CCScriptTokenType.int 18:21 0
 TOKEN WHITE_SPACE 21:22 0
-TOKEN CScriptTokenType.IDENTIFIER 22:27 0
+TOKEN CCScriptTokenType.IDENTIFIER 22:27 0
 TOKEN WHITE_SPACE 27:28 0
-TOKEN CScriptTokenType.= 28:29 0
+TOKEN CCScriptTokenType.= 28:29 0
 TOKEN WHITE_SPACE 29:30 0
-TOKEN CScriptTokenType.NUMBER_LITERAL 30:31 0
-TOKEN CScriptTokenType., 31:32 0
+TOKEN CCScriptTokenType.NUMBER_LITERAL 30:31 0
+TOKEN CCScriptTokenType., 31:32 0
 TOKEN WHITE_SPACE 32:33 0
-TOKEN CScriptTokenType.int 33:36 0
+TOKEN CCScriptTokenType.int 33:36 0
 TOKEN WHITE_SPACE 36:37 0
-TOKEN CScriptTokenType.IDENTIFIER 37:43 0
+TOKEN CCScriptTokenType.IDENTIFIER 37:43 0
 TOKEN WHITE_SPACE 43:44 0
-TOKEN CScriptTokenType.= 44:45 0
+TOKEN CCScriptTokenType.= 44:45 0
 TOKEN WHITE_SPACE 45:46 0
-TOKEN CScriptTokenType.NUMBER_LITERAL 46:47 0
-TOKEN CScriptTokenType., 47:48 0
+TOKEN CCScriptTokenType.NUMBER_LITERAL 46:47 0
+TOKEN CCScriptTokenType., 47:48 0
 TOKEN WHITE_SPACE 48:49 0
-TOKEN CScriptTokenType.int 49:52 0
+TOKEN CCScriptTokenType.int 49:52 0
 TOKEN WHITE_SPACE 52:53 0
-TOKEN CScriptTokenType.IDENTIFIER 53:58 0
+TOKEN CCScriptTokenType.IDENTIFIER 53:58 0
 TOKEN WHITE_SPACE 58:59 0
-TOKEN CScriptTokenType.= 59:60 0
+TOKEN CCScriptTokenType.= 59:60 0
 TOKEN WHITE_SPACE 60:61 0
-TOKEN CScriptTokenType.NUMBER_LITERAL 61:62 0
-TOKEN CScriptTokenType.) 62:63 0
+TOKEN CCScriptTokenType.NUMBER_LITERAL 61:62 0
+TOKEN CCScriptTokenType.) 62:63 0
 TOKEN WHITE_SPACE 63:64 0
-TOKEN CScriptTokenType.{ 64:65 0
+TOKEN CCScriptTokenType.{ 64:65 0
 TOKEN WHITE_SPACE 65:66 0
-TOKEN CScriptTokenType.return 66:72 0
+TOKEN CCScriptTokenType.return 66:72 0
 TOKEN WHITE_SPACE 72:73 0
-TOKEN CScriptTokenType.IDENTIFIER 73:78 0
-TOKEN CScriptTokenType.; 78:79 0
+TOKEN CCScriptTokenType.IDENTIFIER 73:78 0
+TOKEN CCScriptTokenType.; 78:79 0
 TOKEN WHITE_SPACE 79:80 0
-TOKEN CScriptTokenType.} 80:81 0
+TOKEN CCScriptTokenType.} 80:81 0
 TOKEN WHITE_SPACE 81:82 0
-TOKEN CScriptTokenType.int 82:85 0
+TOKEN CCScriptTokenType.int 82:85 0
 TOKEN WHITE_SPACE 85:86 0
-TOKEN CScriptTokenType.IDENTIFIER 86:91 0
+TOKEN CCScriptTokenType.IDENTIFIER 86:91 0
 FILE 0:91
  FUNCTION_DECL 0:81
   TYPE_REF 0:3
-   CScriptTokenType.int 0:3
+   CCScriptTokenType.int 0:3
   WHITE_SPACE 3:1
-  CScriptTokenType.IDENTIFIER 4:13
+  CCScriptTokenType.IDENTIFIER 4:13
   PARAMETER_LIST 17:46
-   CScriptTokenType.( 17:1
+   CCScriptTokenType.( 17:1
    PARAMETER_DECL 18:13
     TYPE_REF 18:3
-     CScriptTokenType.int 18:3
+     CCScriptTokenType.int 18:3
     WHITE_SPACE 21:1
-    CScriptTokenType.IDENTIFIER 22:5
+    CCScriptTokenType.IDENTIFIER 22:5
     WHITE_SPACE 27:1
-    CScriptTokenType.= 28:1
+    CCScriptTokenType.= 28:1
     WHITE_SPACE 29:1
     PRIMARY_EXPR 30:1
-     CScriptTokenType.NUMBER_LITERAL 30:1
-   CScriptTokenType., 31:1
+     CCScriptTokenType.NUMBER_LITERAL 30:1
+   CCScriptTokenType., 31:1
    WHITE_SPACE 32:1
    PARAMETER_DECL 33:14
     TYPE_REF 33:3
-     CScriptTokenType.int 33:3
+     CCScriptTokenType.int 33:3
     WHITE_SPACE 36:1
-    CScriptTokenType.IDENTIFIER 37:6
+    CCScriptTokenType.IDENTIFIER 37:6
     WHITE_SPACE 43:1
-    CScriptTokenType.= 44:1
+    CCScriptTokenType.= 44:1
     WHITE_SPACE 45:1
     PRIMARY_EXPR 46:1
-     CScriptTokenType.NUMBER_LITERAL 46:1
-   CScriptTokenType., 47:1
+     CCScriptTokenType.NUMBER_LITERAL 46:1
+   CCScriptTokenType., 47:1
    WHITE_SPACE 48:1
    PARAMETER_DECL 49:13
     TYPE_REF 49:3
-     CScriptTokenType.int 49:3
+     CCScriptTokenType.int 49:3
     WHITE_SPACE 52:1
-    CScriptTokenType.IDENTIFIER 53:5
+    CCScriptTokenType.IDENTIFIER 53:5
     WHITE_SPACE 58:1
-    CScriptTokenType.= 59:1
+    CCScriptTokenType.= 59:1
     WHITE_SPACE 60:1
     PRIMARY_EXPR 61:1
-     CScriptTokenType.NUMBER_LITERAL 61:1
-   CScriptTokenType.) 62:1
+     CCScriptTokenType.NUMBER_LITERAL 61:1
+   CCScriptTokenType.) 62:1
   WHITE_SPACE 63:1
   COMPOUND_STATEMENT 64:17
-   CScriptTokenType.{ 64:1
+   CCScriptTokenType.{ 64:1
    WHITE_SPACE 65:1
    STATEMENT 66:13
     RETURN_STATEMENT 66:13
-     CScriptTokenType.return 66:6
+     CCScriptTokenType.return 66:6
      WHITE_SPACE 72:1
      VARIABLE_ACCESS_EXPR 73:5
-      CScriptTokenType.IDENTIFIER 73:5
-     CScriptTokenType.; 78:1
+      CCScriptTokenType.IDENTIFIER 73:5
+     CCScriptTokenType.; 78:1
    WHITE_SPACE 79:1
-   CScriptTokenType.} 80:1
+   CCScriptTokenType.} 80:1
  WHITE_SPACE 81:1
- CScriptTokenType.int 82:3
- ERROR_ELEMENT 85:0 CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.<, CScriptTokenType.=, CScriptTokenType.@, CScriptTokenType.IDENTIFIER or CScriptTokenType.[ expected, got 'Defau'
+ CCScriptTokenType.int 82:3
+ ERROR_ELEMENT 85:0 CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.<, CCScriptTokenType.=, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER or CCScriptTokenType.[ expected, got 'Defau'
  WHITE_SPACE 85:1
- CScriptTokenType.IDENTIFIER 86:5
- ERROR_ELEMENT 91:0 CScriptTokenType.!, CScriptTokenType.!=, CScriptTokenType.%, CScriptTokenType.%=, CScriptTokenType.&, CScriptTokenType.&&, CScriptTokenType.&=, CScriptTokenType.(, CScriptTokenType.*, CScriptTokenType.**, CScriptTokenType.**=, CScriptTokenType.*=, CScriptTokenType.+, CScriptTokenType.++, CScriptTokenType.+=, CScriptTokenType.,, CScriptTokenType.-, CScriptTokenType.--, CScriptTokenType.-=, CScriptTokenType.., CScriptTokenType./, CScriptTokenType./=, CScriptTokenType.::, CScriptTokenType.;, CScriptTokenType.<, CScriptTokenType.<<, CScriptTokenType.<<=, CScriptTokenType.<=, CScriptTokenType.=, CScriptTokenType.==, CScriptTokenType.>, CScriptTokenType.>=, CScriptTokenType.>>=, CScriptTokenType.>>>=, CScriptTokenType.?, CScriptTokenType.@, CScriptTokenType.IDENTIFIER, CScriptTokenType.[, CScriptTokenType.^, CScriptTokenType.^=, CScriptTokenType.and, CScriptTokenType.is, CScriptTokenType.or, CScriptTokenType.xor, CScriptTokenType.|, CScriptTokenType.|= or CScriptTokenType.|| expected
+ CCScriptTokenType.IDENTIFIER 86:5
+ ERROR_ELEMENT 91:0 CCScriptTokenType.!, CCScriptTokenType.!=, CCScriptTokenType.%, CCScriptTokenType.%=, CCScriptTokenType.&, CCScriptTokenType.&&, CCScriptTokenType.&=, CCScriptTokenType.(, CCScriptTokenType.*, CCScriptTokenType.**, CCScriptTokenType.**=, CCScriptTokenType.*=, CCScriptTokenType.+, CCScriptTokenType.++, CCScriptTokenType.+=, CCScriptTokenType.,, CCScriptTokenType.-, CCScriptTokenType.--, CCScriptTokenType.-=, CCScriptTokenType.., CCScriptTokenType./, CCScriptTokenType./=, CCScriptTokenType.::, CCScriptTokenType.;, CCScriptTokenType.<, CCScriptTokenType.<<, CCScriptTokenType.<<=, CCScriptTokenType.<=, CCScriptTokenType.=, CCScriptTokenType.==, CCScriptTokenType.>, CCScriptTokenType.>=, CCScriptTokenType.>>=, CCScriptTokenType.>>>=, CCScriptTokenType.?, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER, CCScriptTokenType.[, CCScriptTokenType.^, CCScriptTokenType.^=, CCScriptTokenType.and, CCScriptTokenType.is, CCScriptTokenType.or, CCScriptTokenType.xor, CCScriptTokenType.|, CCScriptTokenType.|= or CCScriptTokenType.|| expected
 INPUT 104
-TOKEN CScriptTokenType.int 0:3 0
+TOKEN CCScriptTokenType.int 0:3 0
 TOKEN WHITE_SPACE 3:4 0
-TOKEN CScriptTokenType.IDENTIFIER 4:17 0
-TOKEN CScriptTokenType.( 17:18 0
-TOKEN CScriptTokenType.int 18:21 0
+TOKEN CCScriptTokenType.IDENTIFIER 4:17 0
+TOKEN CCScriptTokenType.( 17:18 0
+TOKEN CCScriptTokenType.int 18:21 0
 TOKEN WHITE_SPACE 21:22 0
-TOKEN CScriptTokenType.IDENTIFIER 22:27 0
+TOKEN CCScriptTokenType.IDENTIFIER 22:27 0
 TOKEN WHITE_SPACE 27:28 0
-TOKEN CScriptTokenType.= 28:29 0
+TOKEN CCScriptTokenType.= 28:29 0
 TOKEN WHITE_SPACE 29:30 0
-TOKEN CScriptTokenType.NUMBER_LITERAL 30:31 0
-TOKEN CScriptTokenType., 31:32 0
+TOKEN CCScriptTokenType.NUMBER_LITERAL 30:31 0
+TOKEN CCScriptTokenType., 31:32 0
 TOKEN WHITE_SPACE 32:33 0
-TOKEN CScriptTokenType.int 33:36 0
+TOKEN CCScriptTokenType.int 33:36 0
 TOKEN WHITE_SPACE 36:37 0
-TOKEN CScriptTokenType.IDENTIFIER 37:43 0
+TOKEN CCScriptTokenType.IDENTIFIER 37:43 0
 TOKEN WHITE_SPACE 43:44 0
-TOKEN CScriptTokenType.= 44:45 0
+TOKEN CCScriptTokenType.= 44:45 0
 TOKEN WHITE_SPACE 45:46 0
-TOKEN CScriptTokenType.NUMBER_LITERAL 46:47 0
-TOKEN CScriptTokenType., 47:48 0
+TOKEN CCScriptTokenType.NUMBER_LITERAL 46:47 0
+TOKEN CCScriptTokenType., 47:48 0
 TOKEN WHITE_SPACE 48:49 0
-TOKEN CScriptTokenType.int 49:52 0
+TOKEN CCScriptTokenType.int 49:52 0
 TOKEN WHITE_SPACE 52:53 0
-TOKEN CScriptTokenType.IDENTIFIER 53:58 0
+TOKEN CCScriptTokenType.IDENTIFIER 53:58 0
 TOKEN WHITE_SPACE 58:59 0
-TOKEN CScriptTokenType.= 59:60 0
+TOKEN CCScriptTokenType.= 59:60 0
 TOKEN WHITE_SPACE 60:61 0
-TOKEN CScriptTokenType.NUMBER_LITERAL 61:62 0
-TOKEN CScriptTokenType.) 62:63 0
+TOKEN CCScriptTokenType.NUMBER_LITERAL 61:62 0
+TOKEN CCScriptTokenType.) 62:63 0
 TOKEN WHITE_SPACE 63:64 0
-TOKEN CScriptTokenType.{ 64:65 0
+TOKEN CCScriptTokenType.{ 64:65 0
 TOKEN WHITE_SPACE 65:66 0
-TOKEN CScriptTokenType.return 66:72 0
+TOKEN CCScriptTokenType.return 66:72 0
 TOKEN WHITE_SPACE 72:73 0
-TOKEN CScriptTokenType.IDENTIFIER 73:78 0
-TOKEN CScriptTokenType.; 78:79 0
+TOKEN CCScriptTokenType.IDENTIFIER 73:78 0
+TOKEN CCScriptTokenType.; 78:79 0
 TOKEN WHITE_SPACE 79:80 0
-TOKEN CScriptTokenType.} 80:81 0
+TOKEN CCScriptTokenType.} 80:81 0
 TOKEN WHITE_SPACE 81:82 0
-TOKEN CScriptTokenType.int 82:85 0
+TOKEN CCScriptTokenType.int 82:85 0
 TOKEN WHITE_SPACE 85:86 0
-TOKEN CScriptTokenType.IDENTIFIER 86:98 0
-TOKEN CScriptTokenType.( 98:99 0
-TOKEN CScriptTokenType.) 99:100 0
+TOKEN CCScriptTokenType.IDENTIFIER 86:98 0
+TOKEN CCScriptTokenType.( 98:99 0
+TOKEN CCScriptTokenType.) 99:100 0
 TOKEN WHITE_SPACE 100:101 0
-TOKEN CScriptTokenType.{ 101:102 0
+TOKEN CCScriptTokenType.{ 101:102 0
 TOKEN WHITE_SPACE 102:103 0
-TOKEN CScriptTokenType.IDENTIFIER 103:104 0
+TOKEN CCScriptTokenType.IDENTIFIER 103:104 0
 FILE 0:104
  FUNCTION_DECL 0:81
   TYPE_REF 0:3
-   CScriptTokenType.int 0:3
+   CCScriptTokenType.int 0:3
   WHITE_SPACE 3:1
-  CScriptTokenType.IDENTIFIER 4:13
+  CCScriptTokenType.IDENTIFIER 4:13
   PARAMETER_LIST 17:46
-   CScriptTokenType.( 17:1
+   CCScriptTokenType.( 17:1
    PARAMETER_DECL 18:13
     TYPE_REF 18:3
-     CScriptTokenType.int 18:3
+     CCScriptTokenType.int 18:3
     WHITE_SPACE 21:1
-    CScriptTokenType.IDENTIFIER 22:5
+    CCScriptTokenType.IDENTIFIER 22:5
     WHITE_SPACE 27:1
-    CScriptTokenType.= 28:1
+    CCScriptTokenType.= 28:1
     WHITE_SPACE 29:1
     PRIMARY_EXPR 30:1
-     CScriptTokenType.NUMBER_LITERAL 30:1
-   CScriptTokenType., 31:1
+     CCScriptTokenType.NUMBER_LITERAL 30:1
+   CCScriptTokenType., 31:1
    WHITE_SPACE 32:1
    PARAMETER_DECL 33:14
     TYPE_REF 33:3
-     CScriptTokenType.int 33:3
+     CCScriptTokenType.int 33:3
     WHITE_SPACE 36:1
-    CScriptTokenType.IDENTIFIER 37:6
+    CCScriptTokenType.IDENTIFIER 37:6
     WHITE_SPACE 43:1
-    CScriptTokenType.= 44:1
+    CCScriptTokenType.= 44:1
     WHITE_SPACE 45:1
     PRIMARY_EXPR 46:1
-     CScriptTokenType.NUMBER_LITERAL 46:1
-   CScriptTokenType., 47:1
+     CCScriptTokenType.NUMBER_LITERAL 46:1
+   CCScriptTokenType., 47:1
    WHITE_SPACE 48:1
    PARAMETER_DECL 49:13
     TYPE_REF 49:3
-     CScriptTokenType.int 49:3
+     CCScriptTokenType.int 49:3
     WHITE_SPACE 52:1
-    CScriptTokenType.IDENTIFIER 53:5
+    CCScriptTokenType.IDENTIFIER 53:5
     WHITE_SPACE 58:1
-    CScriptTokenType.= 59:1
+    CCScriptTokenType.= 59:1
     WHITE_SPACE 60:1
     PRIMARY_EXPR 61:1
-     CScriptTokenType.NUMBER_LITERAL 61:1
-   CScriptTokenType.) 62:1
+     CCScriptTokenType.NUMBER_LITERAL 61:1
+   CCScriptTokenType.) 62:1
   WHITE_SPACE 63:1
   COMPOUND_STATEMENT 64:17
-   CScriptTokenType.{ 64:1
+   CCScriptTokenType.{ 64:1
    WHITE_SPACE 65:1
    STATEMENT 66:13
     RETURN_STATEMENT 66:13
-     CScriptTokenType.return 66:6
+     CCScriptTokenType.return 66:6
      WHITE_SPACE 72:1
      VARIABLE_ACCESS_EXPR 73:5
-      CScriptTokenType.IDENTIFIER 73:5
-     CScriptTokenType.; 78:1
+      CCScriptTokenType.IDENTIFIER 73:5
+     CCScriptTokenType.; 78:1
    WHITE_SPACE 79:1
-   CScriptTokenType.} 80:1
+   CCScriptTokenType.} 80:1
  WHITE_SPACE 81:1
- CScriptTokenType.int 82:3
- ERROR_ELEMENT 85:0 CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.<, CScriptTokenType.=, CScriptTokenType.@, CScriptTokenType.IDENTIFIER or CScriptTokenType.[ expected, got 'DefaultNamed'
+ CCScriptTokenType.int 82:3
+ ERROR_ELEMENT 85:0 CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.<, CCScriptTokenType.=, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER or CCScriptTokenType.[ expected, got 'DefaultNamed'
  WHITE_SPACE 85:1
- CScriptTokenType.IDENTIFIER 86:12
- CScriptTokenType.( 98:1
- CScriptTokenType.) 99:1
- ERROR_ELEMENT 100:0 CScriptTokenType.!, CScriptTokenType.!=, CScriptTokenType.%, CScriptTokenType.%=, CScriptTokenType.&, CScriptTokenType.&&, CScriptTokenType.&=, CScriptTokenType.(, CScriptTokenType.*, CScriptTokenType.**, CScriptTokenType.**=, CScriptTokenType.*=, CScriptTokenType.+, CScriptTokenType.++, CScriptTokenType.+=, CScriptTokenType.,, CScriptTokenType.-, CScriptTokenType.--, CScriptTokenType.-=, CScriptTokenType.., CScriptTokenType./, CScriptTokenType./=, CScriptTokenType.::, CScriptTokenType.;, CScriptTokenType.<, CScriptTokenType.<<, CScriptTokenType.<<=, CScriptTokenType.<=, CScriptTokenType.=, CScriptTokenType.==, CScriptTokenType.>, CScriptTokenType.>=, CScriptTokenType.>>=, CScriptTokenType.>>>=, CScriptTokenType.?, CScriptTokenType.[, CScriptTokenType.^, CScriptTokenType.^=, CScriptTokenType.and, CScriptTokenType.is, CScriptTokenType.or, CScriptTokenType.xor, CScriptTokenType.|, CScriptTokenType.|= or CScriptTokenType.|| expected, got '{'
+ CCScriptTokenType.IDENTIFIER 86:12
+ CCScriptTokenType.( 98:1
+ CCScriptTokenType.) 99:1
+ ERROR_ELEMENT 100:0 CCScriptTokenType.!, CCScriptTokenType.!=, CCScriptTokenType.%, CCScriptTokenType.%=, CCScriptTokenType.&, CCScriptTokenType.&&, CCScriptTokenType.&=, CCScriptTokenType.(, CCScriptTokenType.*, CCScriptTokenType.**, CCScriptTokenType.**=, CCScriptTokenType.*=, CCScriptTokenType.+, CCScriptTokenType.++, CCScriptTokenType.+=, CCScriptTokenType.,, CCScriptTokenType.-, CCScriptTokenType.--, CCScriptTokenType.-=, CCScriptTokenType.., CCScriptTokenType./, CCScriptTokenType./=, CCScriptTokenType.::, CCScriptTokenType.;, CCScriptTokenType.<, CCScriptTokenType.<<, CCScriptTokenType.<<=, CCScriptTokenType.<=, CCScriptTokenType.=, CCScriptTokenType.==, CCScriptTokenType.>, CCScriptTokenType.>=, CCScriptTokenType.>>=, CCScriptTokenType.>>>=, CCScriptTokenType.?, CCScriptTokenType.[, CCScriptTokenType.^, CCScriptTokenType.^=, CCScriptTokenType.and, CCScriptTokenType.is, CCScriptTokenType.or, CCScriptTokenType.xor, CCScriptTokenType.|, CCScriptTokenType.|= or CCScriptTokenType.|| expected, got '{'
  WHITE_SPACE 100:1
- CScriptTokenType.{ 101:1
- ERROR_ELEMENT 102:0 <cast expr>, <scope ref>, <variable access expr>, CScriptTokenType.!, CScriptTokenType.&, CScriptTokenType.*, CScriptTokenType.+, CScriptTokenType.++, CScriptTokenType.-, CScriptTokenType.--, CScriptTokenType.::, CScriptTokenType.@, CScriptTokenType.IDENTIFIER, CScriptTokenType.not or CScriptTokenType.~ expected, got 'r'
+ CCScriptTokenType.{ 101:1
+ ERROR_ELEMENT 102:0 <cast expr>, <scope ref>, <variable access expr>, CCScriptTokenType.!, CCScriptTokenType.&, CCScriptTokenType.*, CCScriptTokenType.+, CCScriptTokenType.++, CCScriptTokenType.-, CCScriptTokenType.--, CCScriptTokenType.::, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER, CCScriptTokenType.not or CCScriptTokenType.~ expected, got 'r'
  WHITE_SPACE 102:1
- CScriptTokenType.IDENTIFIER 103:1
- ERROR_ELEMENT 104:0 CScriptTokenType.!, CScriptTokenType.!=, CScriptTokenType.%, CScriptTokenType.%=, CScriptTokenType.&, CScriptTokenType.&&, CScriptTokenType.&=, CScriptTokenType.(, CScriptTokenType.*, CScriptTokenType.**, CScriptTokenType.**=, CScriptTokenType.*=, CScriptTokenType.+, CScriptTokenType.++, CScriptTokenType.+=, CScriptTokenType.,, CScriptTokenType.-, CScriptTokenType.--, CScriptTokenType.-=, CScriptTokenType.., CScriptTokenType./, CScriptTokenType./=, CScriptTokenType.::, CScriptTokenType.;, CScriptTokenType.<, CScriptTokenType.<<, CScriptTokenType.<<=, CScriptTokenType.<=, CScriptTokenType.=, CScriptTokenType.==, CScriptTokenType.>, CScriptTokenType.>=, CScriptTokenType.>>=, CScriptTokenType.>>>=, CScriptTokenType.?, CScriptTokenType.@, CScriptTokenType.IDENTIFIER, CScriptTokenType.[, CScriptTokenType.^, CScriptTokenType.^=, CScriptTokenType.and, CScriptTokenType.is, CScriptTokenType.or, CScriptTokenType.xor, CScriptTokenType.|, CScriptTokenType.|= or CScriptTokenType.|| expected
+ CCScriptTokenType.IDENTIFIER 103:1
+ ERROR_ELEMENT 104:0 CCScriptTokenType.!, CCScriptTokenType.!=, CCScriptTokenType.%, CCScriptTokenType.%=, CCScriptTokenType.&, CCScriptTokenType.&&, CCScriptTokenType.&=, CCScriptTokenType.(, CCScriptTokenType.*, CCScriptTokenType.**, CCScriptTokenType.**=, CCScriptTokenType.*=, CCScriptTokenType.+, CCScriptTokenType.++, CCScriptTokenType.+=, CCScriptTokenType.,, CCScriptTokenType.-, CCScriptTokenType.--, CCScriptTokenType.-=, CCScriptTokenType.., CCScriptTokenType./, CCScriptTokenType./=, CCScriptTokenType.::, CCScriptTokenType.;, CCScriptTokenType.<, CCScriptTokenType.<<, CCScriptTokenType.<<=, CCScriptTokenType.<=, CCScriptTokenType.=, CCScriptTokenType.==, CCScriptTokenType.>, CCScriptTokenType.>=, CCScriptTokenType.>>=, CCScriptTokenType.>>>=, CCScriptTokenType.?, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER, CCScriptTokenType.[, CCScriptTokenType.^, CCScriptTokenType.^=, CCScriptTokenType.and, CCScriptTokenType.is, CCScriptTokenType.or, CCScriptTokenType.xor, CCScriptTokenType.|, CCScriptTokenType.|= or CCScriptTokenType.|| expected
 INPUT 117
-TOKEN CScriptTokenType.int 0:3 0
+TOKEN CCScriptTokenType.int 0:3 0
 TOKEN WHITE_SPACE 3:4 0
-TOKEN CScriptTokenType.IDENTIFIER 4:17 0
-TOKEN CScriptTokenType.( 17:18 0
-TOKEN CScriptTokenType.int 18:21 0
+TOKEN CCScriptTokenType.IDENTIFIER 4:17 0
+TOKEN CCScriptTokenType.( 17:18 0
+TOKEN CCScriptTokenType.int 18:21 0
 TOKEN WHITE_SPACE 21:22 0
-TOKEN CScriptTokenType.IDENTIFIER 22:27 0
+TOKEN CCScriptTokenType.IDENTIFIER 22:27 0
 TOKEN WHITE_SPACE 27:28 0
-TOKEN CScriptTokenType.= 28:29 0
+TOKEN CCScriptTokenType.= 28:29 0
 TOKEN WHITE_SPACE 29:30 0
-TOKEN CScriptTokenType.NUMBER_LITERAL 30:31 0
-TOKEN CScriptTokenType., 31:32 0
+TOKEN CCScriptTokenType.NUMBER_LITERAL 30:31 0
+TOKEN CCScriptTokenType., 31:32 0
 TOKEN WHITE_SPACE 32:33 0
-TOKEN CScriptTokenType.int 33:36 0
+TOKEN CCScriptTokenType.int 33:36 0
 TOKEN WHITE_SPACE 36:37 0
-TOKEN CScriptTokenType.IDENTIFIER 37:43 0
+TOKEN CCScriptTokenType.IDENTIFIER 37:43 0
 TOKEN WHITE_SPACE 43:44 0
-TOKEN CScriptTokenType.= 44:45 0
+TOKEN CCScriptTokenType.= 44:45 0
 TOKEN WHITE_SPACE 45:46 0
-TOKEN CScriptTokenType.NUMBER_LITERAL 46:47 0
-TOKEN CScriptTokenType., 47:48 0
+TOKEN CCScriptTokenType.NUMBER_LITERAL 46:47 0
+TOKEN CCScriptTokenType., 47:48 0
 TOKEN WHITE_SPACE 48:49 0
-TOKEN CScriptTokenType.int 49:52 0
+TOKEN CCScriptTokenType.int 49:52 0
 TOKEN WHITE_SPACE 52:53 0
-TOKEN CScriptTokenType.IDENTIFIER 53:58 0
+TOKEN CCScriptTokenType.IDENTIFIER 53:58 0
 TOKEN WHITE_SPACE 58:59 0
-TOKEN CScriptTokenType.= 59:60 0
+TOKEN CCScriptTokenType.= 59:60 0
 TOKEN WHITE_SPACE 60:61 0
-TOKEN CScriptTokenType.NUMBER_LITERAL 61:62 0
-TOKEN CScriptTokenType.) 62:63 0
+TOKEN CCScriptTokenType.NUMBER_LITERAL 61:62 0
+TOKEN CCScriptTokenType.) 62:63 0
 TOKEN WHITE_SPACE 63:64 0
-TOKEN CScriptTokenType.{ 64:65 0
+TOKEN CCScriptTokenType.{ 64:65 0
 TOKEN WHITE_SPACE 65:66 0
-TOKEN CScriptTokenType.return 66:72 0
+TOKEN CCScriptTokenType.return 66:72 0
 TOKEN WHITE_SPACE 72:73 0
-TOKEN CScriptTokenType.IDENTIFIER 73:78 0
-TOKEN CScriptTokenType.; 78:79 0
+TOKEN CCScriptTokenType.IDENTIFIER 73:78 0
+TOKEN CCScriptTokenType.; 78:79 0
 TOKEN WHITE_SPACE 79:80 0
-TOKEN CScriptTokenType.} 80:81 0
+TOKEN CCScriptTokenType.} 80:81 0
 TOKEN WHITE_SPACE 81:82 0
-TOKEN CScriptTokenType.int 82:85 0
+TOKEN CCScriptTokenType.int 82:85 0
 TOKEN WHITE_SPACE 85:86 0
-TOKEN CScriptTokenType.IDENTIFIER 86:98 0
-TOKEN CScriptTokenType.( 98:99 0
-TOKEN CScriptTokenType.) 99:100 0
+TOKEN CCScriptTokenType.IDENTIFIER 86:98 0
+TOKEN CCScriptTokenType.( 98:99 0
+TOKEN CCScriptTokenType.) 99:100 0
 TOKEN WHITE_SPACE 100:101 0
-TOKEN CScriptTokenType.{ 101:102 0
+TOKEN CCScriptTokenType.{ 101:102 0
 TOKEN WHITE_SPACE 102:103 0
-TOKEN CScriptTokenType.return 103:109 0
+TOKEN CCScriptTokenType.return 103:109 0
 TOKEN WHITE_SPACE 109:110 0
-TOKEN CScriptTokenType.IDENTIFIER 110:117 0
+TOKEN CCScriptTokenType.IDENTIFIER 110:117 0
 FILE 0:117
  FUNCTION_DECL 0:81
   TYPE_REF 0:3
-   CScriptTokenType.int 0:3
+   CCScriptTokenType.int 0:3
   WHITE_SPACE 3:1
-  CScriptTokenType.IDENTIFIER 4:13
+  CCScriptTokenType.IDENTIFIER 4:13
   PARAMETER_LIST 17:46
-   CScriptTokenType.( 17:1
+   CCScriptTokenType.( 17:1
    PARAMETER_DECL 18:13
     TYPE_REF 18:3
-     CScriptTokenType.int 18:3
+     CCScriptTokenType.int 18:3
     WHITE_SPACE 21:1
-    CScriptTokenType.IDENTIFIER 22:5
+    CCScriptTokenType.IDENTIFIER 22:5
     WHITE_SPACE 27:1
-    CScriptTokenType.= 28:1
+    CCScriptTokenType.= 28:1
     WHITE_SPACE 29:1
     PRIMARY_EXPR 30:1
-     CScriptTokenType.NUMBER_LITERAL 30:1
-   CScriptTokenType., 31:1
+     CCScriptTokenType.NUMBER_LITERAL 30:1
+   CCScriptTokenType., 31:1
    WHITE_SPACE 32:1
    PARAMETER_DECL 33:14
     TYPE_REF 33:3
-     CScriptTokenType.int 33:3
+     CCScriptTokenType.int 33:3
     WHITE_SPACE 36:1
-    CScriptTokenType.IDENTIFIER 37:6
+    CCScriptTokenType.IDENTIFIER 37:6
     WHITE_SPACE 43:1
-    CScriptTokenType.= 44:1
+    CCScriptTokenType.= 44:1
     WHITE_SPACE 45:1
     PRIMARY_EXPR 46:1
-     CScriptTokenType.NUMBER_LITERAL 46:1
-   CScriptTokenType., 47:1
+     CCScriptTokenType.NUMBER_LITERAL 46:1
+   CCScriptTokenType., 47:1
    WHITE_SPACE 48:1
    PARAMETER_DECL 49:13
     TYPE_REF 49:3
-     CScriptTokenType.int 49:3
+     CCScriptTokenType.int 49:3
     WHITE_SPACE 52:1
-    CScriptTokenType.IDENTIFIER 53:5
+    CCScriptTokenType.IDENTIFIER 53:5
     WHITE_SPACE 58:1
-    CScriptTokenType.= 59:1
+    CCScriptTokenType.= 59:1
     WHITE_SPACE 60:1
     PRIMARY_EXPR 61:1
-     CScriptTokenType.NUMBER_LITERAL 61:1
-   CScriptTokenType.) 62:1
+     CCScriptTokenType.NUMBER_LITERAL 61:1
+   CCScriptTokenType.) 62:1
   WHITE_SPACE 63:1
   COMPOUND_STATEMENT 64:17
-   CScriptTokenType.{ 64:1
+   CCScriptTokenType.{ 64:1
    WHITE_SPACE 65:1
    STATEMENT 66:13
     RETURN_STATEMENT 66:13
-     CScriptTokenType.return 66:6
+     CCScriptTokenType.return 66:6
      WHITE_SPACE 72:1
      VARIABLE_ACCESS_EXPR 73:5
-      CScriptTokenType.IDENTIFIER 73:5
-     CScriptTokenType.; 78:1
+      CCScriptTokenType.IDENTIFIER 73:5
+     CCScriptTokenType.; 78:1
    WHITE_SPACE 79:1
-   CScriptTokenType.} 80:1
+   CCScriptTokenType.} 80:1
  WHITE_SPACE 81:1
- CScriptTokenType.int 82:3
- ERROR_ELEMENT 85:0 CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.<, CScriptTokenType.=, CScriptTokenType.@, CScriptTokenType.IDENTIFIER or CScriptTokenType.[ expected, got 'DefaultNamed'
+ CCScriptTokenType.int 82:3
+ ERROR_ELEMENT 85:0 CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.<, CCScriptTokenType.=, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER or CCScriptTokenType.[ expected, got 'DefaultNamed'
  WHITE_SPACE 85:1
- CScriptTokenType.IDENTIFIER 86:12
- CScriptTokenType.( 98:1
- CScriptTokenType.) 99:1
- ERROR_ELEMENT 100:0 CScriptTokenType.!, CScriptTokenType.!=, CScriptTokenType.%, CScriptTokenType.%=, CScriptTokenType.&, CScriptTokenType.&&, CScriptTokenType.&=, CScriptTokenType.(, CScriptTokenType.*, CScriptTokenType.**, CScriptTokenType.**=, CScriptTokenType.*=, CScriptTokenType.+, CScriptTokenType.++, CScriptTokenType.+=, CScriptTokenType.,, CScriptTokenType.-, CScriptTokenType.--, CScriptTokenType.-=, CScriptTokenType.., CScriptTokenType./, CScriptTokenType./=, CScriptTokenType.::, CScriptTokenType.;, CScriptTokenType.<, CScriptTokenType.<<, CScriptTokenType.<<=, CScriptTokenType.<=, CScriptTokenType.=, CScriptTokenType.==, CScriptTokenType.>, CScriptTokenType.>=, CScriptTokenType.>>=, CScriptTokenType.>>>=, CScriptTokenType.?, CScriptTokenType.[, CScriptTokenType.^, CScriptTokenType.^=, CScriptTokenType.and, CScriptTokenType.is, CScriptTokenType.or, CScriptTokenType.xor, CScriptTokenType.|, CScriptTokenType.|= or CScriptTokenType.|| expected, got '{'
+ CCScriptTokenType.IDENTIFIER 86:12
+ CCScriptTokenType.( 98:1
+ CCScriptTokenType.) 99:1
+ ERROR_ELEMENT 100:0 CCScriptTokenType.!, CCScriptTokenType.!=, CCScriptTokenType.%, CCScriptTokenType.%=, CCScriptTokenType.&, CCScriptTokenType.&&, CCScriptTokenType.&=, CCScriptTokenType.(, CCScriptTokenType.*, CCScriptTokenType.**, CCScriptTokenType.**=, CCScriptTokenType.*=, CCScriptTokenType.+, CCScriptTokenType.++, CCScriptTokenType.+=, CCScriptTokenType.,, CCScriptTokenType.-, CCScriptTokenType.--, CCScriptTokenType.-=, CCScriptTokenType.., CCScriptTokenType./, CCScriptTokenType./=, CCScriptTokenType.::, CCScriptTokenType.;, CCScriptTokenType.<, CCScriptTokenType.<<, CCScriptTokenType.<<=, CCScriptTokenType.<=, CCScriptTokenType.=, CCScriptTokenType.==, CCScriptTokenType.>, CCScriptTokenType.>=, CCScriptTokenType.>>=, CCScriptTokenType.>>>=, CCScriptTokenType.?, CCScriptTokenType.[, CCScriptTokenType.^, CCScriptTokenType.^=, CCScriptTokenType.and, CCScriptTokenType.is, CCScriptTokenType.or, CCScriptTokenType.xor, CCScriptTokenType.|, CCScriptTokenType.|= or CCScriptTokenType.|| expected, got '{'
  WHITE_SPACE 100:1
- CScriptTokenType.{ 101:1
+ CCScriptTokenType.{ 101:1
  WHITE_SPACE 102:1
- CScriptTokenType.return 103:6
+ CCScriptTokenType.return 103:6
  ERROR_ELEMENT 109:0 'Default' unexpected
  WHITE_SPACE 109:1
- CScriptTokenType.IDENTIFIER 110:7
- ERROR_ELEMENT 117:0 CScriptTokenType.!, CScriptTokenType.!=, CScriptTokenType.%, CScriptTokenType.%=, CScriptTokenType.&, CScriptTokenType.&&, CScriptTokenType.&=, CScriptTokenType.(, CScriptTokenType.*, CScriptTokenType.**, CScriptTokenType.**=, CScriptTokenType.*=, CScriptTokenType.+, CScriptTokenType.++, CScriptTokenType.+=, CScriptTokenType.,, CScriptTokenType.-, CScriptTokenType.--, CScriptTokenType.-=, CScriptTokenType.., CScriptTokenType./, CScriptTokenType./=, CScriptTokenType.::, CScriptTokenType.;, CScriptTokenType.<, CScriptTokenType.<<, CScriptTokenType.<<=, CScriptTokenType.<=, CScriptTokenType.=, CScriptTokenType.==, CScriptTokenType.>, CScriptTokenType.>=, CScriptTokenType.>>=, CScriptTokenType.>>>=, CScriptTokenType.?, CScriptTokenType.@, CScriptTokenType.IDENTIFIER, CScriptTokenType.[, CScriptTokenType.^, CScriptTokenType.^=, CScriptTokenType.and, CScriptTokenType.is, CScriptTokenType.or, CScriptTokenType.xor, CScriptTokenType.|, CScriptTokenType.|= or CScriptTokenType.|| expected
+ CCScriptTokenType.IDENTIFIER 110:7
+ ERROR_ELEMENT 117:0 CCScriptTokenType.!, CCScriptTokenType.!=, CCScriptTokenType.%, CCScriptTokenType.%=, CCScriptTokenType.&, CCScriptTokenType.&&, CCScriptTokenType.&=, CCScriptTokenType.(, CCScriptTokenType.*, CCScriptTokenType.**, CCScriptTokenType.**=, CCScriptTokenType.*=, CCScriptTokenType.+, CCScriptTokenType.++, CCScriptTokenType.+=, CCScriptTokenType.,, CCScriptTokenType.-, CCScriptTokenType.--, CCScriptTokenType.-=, CCScriptTokenType.., CCScriptTokenType./, CCScriptTokenType./=, CCScriptTokenType.::, CCScriptTokenType.;, CCScriptTokenType.<, CCScriptTokenType.<<, CCScriptTokenType.<<=, CCScriptTokenType.<=, CCScriptTokenType.=, CCScriptTokenType.==, CCScriptTokenType.>, CCScriptTokenType.>=, CCScriptTokenType.>>=, CCScriptTokenType.>>>=, CCScriptTokenType.?, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER, CCScriptTokenType.[, CCScriptTokenType.^, CCScriptTokenType.^=, CCScriptTokenType.and, CCScriptTokenType.is, CCScriptTokenType.or, CCScriptTokenType.xor, CCScriptTokenType.|, CCScriptTokenType.|= or CCScriptTokenType.|| expected
 INPUT 130
-TOKEN CScriptTokenType.int 0:3 0
+TOKEN CCScriptTokenType.int 0:3 0
 TOKEN WHITE_SPACE 3:4 0
-TOKEN CScriptTokenType.IDENTIFIER 4:17 0
-TOKEN CScriptTokenType.( 17:18 0
-TOKEN CScriptTokenType.int 18:21 0
+TOKEN CCScriptTokenType.IDENTIFIER 4:17 0
+TOKEN CCScriptTokenType.( 17:18 0
+TOKEN CCScriptTokenType.int 18:21 0
 TOKEN WHITE_SPACE 21:22 0
-TOKEN CScriptTokenType.IDENTIFIER 22:27 0
+TOKEN CCScriptTokenType.IDENTIFIER 22:27 0
 TOKEN WHITE_SPACE 27:28 0
-TOKEN CScriptTokenType.= 28:29 0
+TOKEN CCScriptTokenType.= 28:29 0
 TOKEN WHITE_SPACE 29:30 0
-TOKEN CScriptTokenType.NUMBER_LITERAL 30:31 0
-TOKEN CScriptTokenType., 31:32 0
+TOKEN CCScriptTokenType.NUMBER_LITERAL 30:31 0
+TOKEN CCScriptTokenType., 31:32 0
 TOKEN WHITE_SPACE 32:33 0
-TOKEN CScriptTokenType.int 33:36 0
+TOKEN CCScriptTokenType.int 33:36 0
 TOKEN WHITE_SPACE 36:37 0
-TOKEN CScriptTokenType.IDENTIFIER 37:43 0
+TOKEN CCScriptTokenType.IDENTIFIER 37:43 0
 TOKEN WHITE_SPACE 43:44 0
-TOKEN CScriptTokenType.= 44:45 0
+TOKEN CCScriptTokenType.= 44:45 0
 TOKEN WHITE_SPACE 45:46 0
-TOKEN CScriptTokenType.NUMBER_LITERAL 46:47 0
-TOKEN CScriptTokenType., 47:48 0
+TOKEN CCScriptTokenType.NUMBER_LITERAL 46:47 0
+TOKEN CCScriptTokenType., 47:48 0
 TOKEN WHITE_SPACE 48:49 0
-TOKEN CScriptTokenType.int 49:52 0
+TOKEN CCScriptTokenType.int 49:52 0
 TOKEN WHITE_SPACE 52:53 0
-TOKEN CScriptTokenType.IDENTIFIER 53:58 0
+TOKEN CCScriptTokenType.IDENTIFIER 53:58 0
 TOKEN WHITE_SPACE 58:59 0
-TOKEN CScriptTokenType.= 59:60 0
+TOKEN CCScriptTokenType.= 59:60 0
 TOKEN WHITE_SPACE 60:61 0
-TOKEN CScriptTokenType.NUMBER_LITERAL 61:62 0
-TOKEN CScriptTokenType.) 62:63 0
+TOKEN CCScriptTokenType.NUMBER_LITERAL 61:62 0
+TOKEN CCScriptTokenType.) 62:63 0
 TOKEN WHITE_SPACE 63:64 0
-TOKEN CScriptTokenType.{ 64:65 0
+TOKEN CCScriptTokenType.{ 64:65 0
 TOKEN WHITE_SPACE 65:66 0
-TOKEN CScriptTokenType.return 66:72 0
+TOKEN CCScriptTokenType.return 66:72 0
 TOKEN WHITE_SPACE 72:73 0
-TOKEN CScriptTokenType.IDENTIFIER 73:78 0
-TOKEN CScriptTokenType.; 78:79 0
+TOKEN CCScriptTokenType.IDENTIFIER 73:78 0
+TOKEN CCScriptTokenType.; 78:79 0
 TOKEN WHITE_SPACE 79:80 0
-TOKEN CScriptTokenType.} 80:81 0
+TOKEN CCScriptTokenType.} 80:81 0
 TOKEN WHITE_SPACE 81:82 0
-TOKEN CScriptTokenType.int 82:85 0
+TOKEN CCScriptTokenType.int 82:85 0
 TOKEN WHITE_SPACE 85:86 0
-TOKEN CScriptTokenType.IDENTIFIER 86:98 0
-TOKEN CScriptTokenType.( 98:99 0
-TOKEN CScriptTokenType.) 99:100 0
+TOKEN CCScriptTokenType.IDENTIFIER 86:98 0
+TOKEN CCScriptTokenType.( 98:99 0
+TOKEN CCScriptTokenType.) 99:100 0
 TOKEN WHITE_SPACE 100:101 0
-TOKEN CScriptTokenType.{ 101:102 0
+TOKEN CCScriptTokenType.{ 101:102 0
 TOKEN WHITE_SPACE 102:103 0
-TOKEN CScriptTokenType.return 103:109 0
+TOKEN CCScriptTokenType.return 103:109 0
 TOKEN WHITE_SPACE 109:110 0
-TOKEN CScriptTokenType.IDENTIFIER 110:123 0
-TOKEN CScriptTokenType.( 123:124 0
-TOKEN CScriptTokenType.IDENTIFIER 124:129 0
-TOKEN CScriptTokenType.: 129:130 0
+TOKEN CCScriptTokenType.IDENTIFIER 110:123 0
+TOKEN CCScriptTokenType.( 123:124 0
+TOKEN CCScriptTokenType.IDENTIFIER 124:129 0
+TOKEN CCScriptTokenType.: 129:130 0
 FILE 0:130
  FUNCTION_DECL 0:81
   TYPE_REF 0:3
-   CScriptTokenType.int 0:3
+   CCScriptTokenType.int 0:3
   WHITE_SPACE 3:1
-  CScriptTokenType.IDENTIFIER 4:13
+  CCScriptTokenType.IDENTIFIER 4:13
   PARAMETER_LIST 17:46
-   CScriptTokenType.( 17:1
+   CCScriptTokenType.( 17:1
    PARAMETER_DECL 18:13
     TYPE_REF 18:3
-     CScriptTokenType.int 18:3
+     CCScriptTokenType.int 18:3
     WHITE_SPACE 21:1
-    CScriptTokenType.IDENTIFIER 22:5
+    CCScriptTokenType.IDENTIFIER 22:5
     WHITE_SPACE 27:1
-    CScriptTokenType.= 28:1
+    CCScriptTokenType.= 28:1
     WHITE_SPACE 29:1
     PRIMARY_EXPR 30:1
-     CScriptTokenType.NUMBER_LITERAL 30:1
-   CScriptTokenType., 31:1
+     CCScriptTokenType.NUMBER_LITERAL 30:1
+   CCScriptTokenType., 31:1
    WHITE_SPACE 32:1
    PARAMETER_DECL 33:14
     TYPE_REF 33:3
-     CScriptTokenType.int 33:3
+     CCScriptTokenType.int 33:3
     WHITE_SPACE 36:1
-    CScriptTokenType.IDENTIFIER 37:6
+    CCScriptTokenType.IDENTIFIER 37:6
     WHITE_SPACE 43:1
-    CScriptTokenType.= 44:1
+    CCScriptTokenType.= 44:1
     WHITE_SPACE 45:1
     PRIMARY_EXPR 46:1
-     CScriptTokenType.NUMBER_LITERAL 46:1
-   CScriptTokenType., 47:1
+     CCScriptTokenType.NUMBER_LITERAL 46:1
+   CCScriptTokenType., 47:1
    WHITE_SPACE 48:1
    PARAMETER_DECL 49:13
     TYPE_REF 49:3
-     CScriptTokenType.int 49:3
+     CCScriptTokenType.int 49:3
     WHITE_SPACE 52:1
-    CScriptTokenType.IDENTIFIER 53:5
+    CCScriptTokenType.IDENTIFIER 53:5
     WHITE_SPACE 58:1
-    CScriptTokenType.= 59:1
+    CCScriptTokenType.= 59:1
     WHITE_SPACE 60:1
     PRIMARY_EXPR 61:1
-     CScriptTokenType.NUMBER_LITERAL 61:1
-   CScriptTokenType.) 62:1
+     CCScriptTokenType.NUMBER_LITERAL 61:1
+   CCScriptTokenType.) 62:1
   WHITE_SPACE 63:1
   COMPOUND_STATEMENT 64:17
-   CScriptTokenType.{ 64:1
+   CCScriptTokenType.{ 64:1
    WHITE_SPACE 65:1
    STATEMENT 66:13
     RETURN_STATEMENT 66:13
-     CScriptTokenType.return 66:6
+     CCScriptTokenType.return 66:6
      WHITE_SPACE 72:1
      VARIABLE_ACCESS_EXPR 73:5
-      CScriptTokenType.IDENTIFIER 73:5
-     CScriptTokenType.; 78:1
+      CCScriptTokenType.IDENTIFIER 73:5
+     CCScriptTokenType.; 78:1
    WHITE_SPACE 79:1
-   CScriptTokenType.} 80:1
+   CCScriptTokenType.} 80:1
  WHITE_SPACE 81:1
- CScriptTokenType.int 82:3
- ERROR_ELEMENT 85:0 CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.<, CScriptTokenType.=, CScriptTokenType.@, CScriptTokenType.IDENTIFIER or CScriptTokenType.[ expected, got 'DefaultNamed'
+ CCScriptTokenType.int 82:3
+ ERROR_ELEMENT 85:0 CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.<, CCScriptTokenType.=, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER or CCScriptTokenType.[ expected, got 'DefaultNamed'
  WHITE_SPACE 85:1
- CScriptTokenType.IDENTIFIER 86:12
- CScriptTokenType.( 98:1
- CScriptTokenType.) 99:1
- ERROR_ELEMENT 100:0 CScriptTokenType.!, CScriptTokenType.!=, CScriptTokenType.%, CScriptTokenType.%=, CScriptTokenType.&, CScriptTokenType.&&, CScriptTokenType.&=, CScriptTokenType.(, CScriptTokenType.*, CScriptTokenType.**, CScriptTokenType.**=, CScriptTokenType.*=, CScriptTokenType.+, CScriptTokenType.++, CScriptTokenType.+=, CScriptTokenType.,, CScriptTokenType.-, CScriptTokenType.--, CScriptTokenType.-=, CScriptTokenType.., CScriptTokenType./, CScriptTokenType./=, CScriptTokenType.::, CScriptTokenType.;, CScriptTokenType.<, CScriptTokenType.<<, CScriptTokenType.<<=, CScriptTokenType.<=, CScriptTokenType.=, CScriptTokenType.==, CScriptTokenType.>, CScriptTokenType.>=, CScriptTokenType.>>=, CScriptTokenType.>>>=, CScriptTokenType.?, CScriptTokenType.[, CScriptTokenType.^, CScriptTokenType.^=, CScriptTokenType.and, CScriptTokenType.is, CScriptTokenType.or, CScriptTokenType.xor, CScriptTokenType.|, CScriptTokenType.|= or CScriptTokenType.|| expected, got '{'
+ CCScriptTokenType.IDENTIFIER 86:12
+ CCScriptTokenType.( 98:1
+ CCScriptTokenType.) 99:1
+ ERROR_ELEMENT 100:0 CCScriptTokenType.!, CCScriptTokenType.!=, CCScriptTokenType.%, CCScriptTokenType.%=, CCScriptTokenType.&, CCScriptTokenType.&&, CCScriptTokenType.&=, CCScriptTokenType.(, CCScriptTokenType.*, CCScriptTokenType.**, CCScriptTokenType.**=, CCScriptTokenType.*=, CCScriptTokenType.+, CCScriptTokenType.++, CCScriptTokenType.+=, CCScriptTokenType.,, CCScriptTokenType.-, CCScriptTokenType.--, CCScriptTokenType.-=, CCScriptTokenType.., CCScriptTokenType./, CCScriptTokenType./=, CCScriptTokenType.::, CCScriptTokenType.;, CCScriptTokenType.<, CCScriptTokenType.<<, CCScriptTokenType.<<=, CCScriptTokenType.<=, CCScriptTokenType.=, CCScriptTokenType.==, CCScriptTokenType.>, CCScriptTokenType.>=, CCScriptTokenType.>>=, CCScriptTokenType.>>>=, CCScriptTokenType.?, CCScriptTokenType.[, CCScriptTokenType.^, CCScriptTokenType.^=, CCScriptTokenType.and, CCScriptTokenType.is, CCScriptTokenType.or, CCScriptTokenType.xor, CCScriptTokenType.|, CCScriptTokenType.|= or CCScriptTokenType.|| expected, got '{'
  WHITE_SPACE 100:1
- CScriptTokenType.{ 101:1
+ CCScriptTokenType.{ 101:1
  WHITE_SPACE 102:1
- CScriptTokenType.return 103:6
+ CCScriptTokenType.return 103:6
  ERROR_ELEMENT 109:0 'DefaultTarget' unexpected
  WHITE_SPACE 109:1
- CScriptTokenType.IDENTIFIER 110:13
- CScriptTokenType.( 123:1
- ERROR_ELEMENT 124:0 CScriptTokenType.) or CScriptTokenType.IDENTIFIER expected, got 'Third'
- CScriptTokenType.IDENTIFIER 124:5
- ERROR_ELEMENT 129:1 CScriptTokenType.!, CScriptTokenType.!=, CScriptTokenType.%, CScriptTokenType.%=, CScriptTokenType.&, CScriptTokenType.&&, CScriptTokenType.&=, CScriptTokenType.(, CScriptTokenType.*, CScriptTokenType.**, CScriptTokenType.**=, CScriptTokenType.*=, CScriptTokenType.+, CScriptTokenType.++, CScriptTokenType.+=, CScriptTokenType.,, CScriptTokenType.-, CScriptTokenType.--, CScriptTokenType.-=, CScriptTokenType.., CScriptTokenType./, CScriptTokenType./=, CScriptTokenType.::, CScriptTokenType.;, CScriptTokenType.<, CScriptTokenType.<<, CScriptTokenType.<<=, CScriptTokenType.<=, CScriptTokenType.=, CScriptTokenType.==, CScriptTokenType.>, CScriptTokenType.>=, CScriptTokenType.>>=, CScriptTokenType.>>>=, CScriptTokenType.?, CScriptTokenType.@, CScriptTokenType.IDENTIFIER, CScriptTokenType.[, CScriptTokenType.^, CScriptTokenType.^=, CScriptTokenType.and, CScriptTokenType.is, CScriptTokenType.or, CScriptTokenType.xor, CScriptTokenType.|, CScriptTokenType.|= or CScriptTokenType.|| expected, got ':'
-  CScriptTokenType.: 129:1
+ CCScriptTokenType.IDENTIFIER 110:13
+ CCScriptTokenType.( 123:1
+ ERROR_ELEMENT 124:0 CCScriptTokenType.) or CCScriptTokenType.IDENTIFIER expected, got 'Third'
+ CCScriptTokenType.IDENTIFIER 124:5
+ ERROR_ELEMENT 129:1 CCScriptTokenType.!, CCScriptTokenType.!=, CCScriptTokenType.%, CCScriptTokenType.%=, CCScriptTokenType.&, CCScriptTokenType.&&, CCScriptTokenType.&=, CCScriptTokenType.(, CCScriptTokenType.*, CCScriptTokenType.**, CCScriptTokenType.**=, CCScriptTokenType.*=, CCScriptTokenType.+, CCScriptTokenType.++, CCScriptTokenType.+=, CCScriptTokenType.,, CCScriptTokenType.-, CCScriptTokenType.--, CCScriptTokenType.-=, CCScriptTokenType.., CCScriptTokenType./, CCScriptTokenType./=, CCScriptTokenType.::, CCScriptTokenType.;, CCScriptTokenType.<, CCScriptTokenType.<<, CCScriptTokenType.<<=, CCScriptTokenType.<=, CCScriptTokenType.=, CCScriptTokenType.==, CCScriptTokenType.>, CCScriptTokenType.>=, CCScriptTokenType.>>=, CCScriptTokenType.>>>=, CCScriptTokenType.?, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER, CCScriptTokenType.[, CCScriptTokenType.^, CCScriptTokenType.^=, CCScriptTokenType.and, CCScriptTokenType.is, CCScriptTokenType.or, CCScriptTokenType.xor, CCScriptTokenType.|, CCScriptTokenType.|= or CCScriptTokenType.|| expected, got ':'
+  CCScriptTokenType.: 129:1
 INPUT 143
-TOKEN CScriptTokenType.int 0:3 0
+TOKEN CCScriptTokenType.int 0:3 0
 TOKEN WHITE_SPACE 3:4 0
-TOKEN CScriptTokenType.IDENTIFIER 4:17 0
-TOKEN CScriptTokenType.( 17:18 0
-TOKEN CScriptTokenType.int 18:21 0
+TOKEN CCScriptTokenType.IDENTIFIER 4:17 0
+TOKEN CCScriptTokenType.( 17:18 0
+TOKEN CCScriptTokenType.int 18:21 0
 TOKEN WHITE_SPACE 21:22 0
-TOKEN CScriptTokenType.IDENTIFIER 22:27 0
+TOKEN CCScriptTokenType.IDENTIFIER 22:27 0
 TOKEN WHITE_SPACE 27:28 0
-TOKEN CScriptTokenType.= 28:29 0
+TOKEN CCScriptTokenType.= 28:29 0
 TOKEN WHITE_SPACE 29:30 0
-TOKEN CScriptTokenType.NUMBER_LITERAL 30:31 0
-TOKEN CScriptTokenType., 31:32 0
+TOKEN CCScriptTokenType.NUMBER_LITERAL 30:31 0
+TOKEN CCScriptTokenType., 31:32 0
 TOKEN WHITE_SPACE 32:33 0
-TOKEN CScriptTokenType.int 33:36 0
+TOKEN CCScriptTokenType.int 33:36 0
 TOKEN WHITE_SPACE 36:37 0
-TOKEN CScriptTokenType.IDENTIFIER 37:43 0
+TOKEN CCScriptTokenType.IDENTIFIER 37:43 0
 TOKEN WHITE_SPACE 43:44 0
-TOKEN CScriptTokenType.= 44:45 0
+TOKEN CCScriptTokenType.= 44:45 0
 TOKEN WHITE_SPACE 45:46 0
-TOKEN CScriptTokenType.NUMBER_LITERAL 46:47 0
-TOKEN CScriptTokenType., 47:48 0
+TOKEN CCScriptTokenType.NUMBER_LITERAL 46:47 0
+TOKEN CCScriptTokenType., 47:48 0
 TOKEN WHITE_SPACE 48:49 0
-TOKEN CScriptTokenType.int 49:52 0
+TOKEN CCScriptTokenType.int 49:52 0
 TOKEN WHITE_SPACE 52:53 0
-TOKEN CScriptTokenType.IDENTIFIER 53:58 0
+TOKEN CCScriptTokenType.IDENTIFIER 53:58 0
 TOKEN WHITE_SPACE 58:59 0
-TOKEN CScriptTokenType.= 59:60 0
+TOKEN CCScriptTokenType.= 59:60 0
 TOKEN WHITE_SPACE 60:61 0
-TOKEN CScriptTokenType.NUMBER_LITERAL 61:62 0
-TOKEN CScriptTokenType.) 62:63 0
+TOKEN CCScriptTokenType.NUMBER_LITERAL 61:62 0
+TOKEN CCScriptTokenType.) 62:63 0
 TOKEN WHITE_SPACE 63:64 0
-TOKEN CScriptTokenType.{ 64:65 0
+TOKEN CCScriptTokenType.{ 64:65 0
 TOKEN WHITE_SPACE 65:66 0
-TOKEN CScriptTokenType.return 66:72 0
+TOKEN CCScriptTokenType.return 66:72 0
 TOKEN WHITE_SPACE 72:73 0
-TOKEN CScriptTokenType.IDENTIFIER 73:78 0
-TOKEN CScriptTokenType.; 78:79 0
+TOKEN CCScriptTokenType.IDENTIFIER 73:78 0
+TOKEN CCScriptTokenType.; 78:79 0
 TOKEN WHITE_SPACE 79:80 0
-TOKEN CScriptTokenType.} 80:81 0
+TOKEN CCScriptTokenType.} 80:81 0
 TOKEN WHITE_SPACE 81:82 0
-TOKEN CScriptTokenType.int 82:85 0
+TOKEN CCScriptTokenType.int 82:85 0
 TOKEN WHITE_SPACE 85:86 0
-TOKEN CScriptTokenType.IDENTIFIER 86:98 0
-TOKEN CScriptTokenType.( 98:99 0
-TOKEN CScriptTokenType.) 99:100 0
+TOKEN CCScriptTokenType.IDENTIFIER 86:98 0
+TOKEN CCScriptTokenType.( 98:99 0
+TOKEN CCScriptTokenType.) 99:100 0
 TOKEN WHITE_SPACE 100:101 0
-TOKEN CScriptTokenType.{ 101:102 0
+TOKEN CCScriptTokenType.{ 101:102 0
 TOKEN WHITE_SPACE 102:103 0
-TOKEN CScriptTokenType.return 103:109 0
+TOKEN CCScriptTokenType.return 103:109 0
 TOKEN WHITE_SPACE 109:110 0
-TOKEN CScriptTokenType.IDENTIFIER 110:123 0
-TOKEN CScriptTokenType.( 123:124 0
-TOKEN CScriptTokenType.IDENTIFIER 124:129 0
-TOKEN CScriptTokenType.: 129:130 0
+TOKEN CCScriptTokenType.IDENTIFIER 110:123 0
+TOKEN CCScriptTokenType.( 123:124 0
+TOKEN CCScriptTokenType.IDENTIFIER 124:129 0
+TOKEN CCScriptTokenType.: 129:130 0
 TOKEN WHITE_SPACE 130:131 0
-TOKEN CScriptTokenType.NUMBER_LITERAL 131:132 0
-TOKEN CScriptTokenType., 132:133 0
+TOKEN CCScriptTokenType.NUMBER_LITERAL 131:132 0
+TOKEN CCScriptTokenType., 132:133 0
 TOKEN WHITE_SPACE 133:134 0
-TOKEN CScriptTokenType.IDENTIFIER 134:139 0
-TOKEN CScriptTokenType.: 139:140 0
+TOKEN CCScriptTokenType.IDENTIFIER 134:139 0
+TOKEN CCScriptTokenType.: 139:140 0
 TOKEN WHITE_SPACE 140:141 0
-TOKEN CScriptTokenType.NUMBER_LITERAL 141:143 0
+TOKEN CCScriptTokenType.NUMBER_LITERAL 141:143 0
 FILE 0:143
  FUNCTION_DECL 0:81
   TYPE_REF 0:3
-   CScriptTokenType.int 0:3
+   CCScriptTokenType.int 0:3
   WHITE_SPACE 3:1
-  CScriptTokenType.IDENTIFIER 4:13
+  CCScriptTokenType.IDENTIFIER 4:13
   PARAMETER_LIST 17:46
-   CScriptTokenType.( 17:1
+   CCScriptTokenType.( 17:1
    PARAMETER_DECL 18:13
     TYPE_REF 18:3
-     CScriptTokenType.int 18:3
+     CCScriptTokenType.int 18:3
     WHITE_SPACE 21:1
-    CScriptTokenType.IDENTIFIER 22:5
+    CCScriptTokenType.IDENTIFIER 22:5
     WHITE_SPACE 27:1
-    CScriptTokenType.= 28:1
+    CCScriptTokenType.= 28:1
     WHITE_SPACE 29:1
     PRIMARY_EXPR 30:1
-     CScriptTokenType.NUMBER_LITERAL 30:1
-   CScriptTokenType., 31:1
+     CCScriptTokenType.NUMBER_LITERAL 30:1
+   CCScriptTokenType., 31:1
    WHITE_SPACE 32:1
    PARAMETER_DECL 33:14
     TYPE_REF 33:3
-     CScriptTokenType.int 33:3
+     CCScriptTokenType.int 33:3
     WHITE_SPACE 36:1
-    CScriptTokenType.IDENTIFIER 37:6
+    CCScriptTokenType.IDENTIFIER 37:6
     WHITE_SPACE 43:1
-    CScriptTokenType.= 44:1
+    CCScriptTokenType.= 44:1
     WHITE_SPACE 45:1
     PRIMARY_EXPR 46:1
-     CScriptTokenType.NUMBER_LITERAL 46:1
-   CScriptTokenType., 47:1
+     CCScriptTokenType.NUMBER_LITERAL 46:1
+   CCScriptTokenType., 47:1
    WHITE_SPACE 48:1
    PARAMETER_DECL 49:13
     TYPE_REF 49:3
-     CScriptTokenType.int 49:3
+     CCScriptTokenType.int 49:3
     WHITE_SPACE 52:1
-    CScriptTokenType.IDENTIFIER 53:5
+    CCScriptTokenType.IDENTIFIER 53:5
     WHITE_SPACE 58:1
-    CScriptTokenType.= 59:1
+    CCScriptTokenType.= 59:1
     WHITE_SPACE 60:1
     PRIMARY_EXPR 61:1
-     CScriptTokenType.NUMBER_LITERAL 61:1
-   CScriptTokenType.) 62:1
+     CCScriptTokenType.NUMBER_LITERAL 61:1
+   CCScriptTokenType.) 62:1
   WHITE_SPACE 63:1
   COMPOUND_STATEMENT 64:17
-   CScriptTokenType.{ 64:1
+   CCScriptTokenType.{ 64:1
    WHITE_SPACE 65:1
    STATEMENT 66:13
     RETURN_STATEMENT 66:13
-     CScriptTokenType.return 66:6
+     CCScriptTokenType.return 66:6
      WHITE_SPACE 72:1
      VARIABLE_ACCESS_EXPR 73:5
-      CScriptTokenType.IDENTIFIER 73:5
-     CScriptTokenType.; 78:1
+      CCScriptTokenType.IDENTIFIER 73:5
+     CCScriptTokenType.; 78:1
    WHITE_SPACE 79:1
-   CScriptTokenType.} 80:1
+   CCScriptTokenType.} 80:1
  WHITE_SPACE 81:1
- CScriptTokenType.int 82:3
- ERROR_ELEMENT 85:0 CScriptTokenType.&, CScriptTokenType.(, CScriptTokenType.<, CScriptTokenType.=, CScriptTokenType.@, CScriptTokenType.IDENTIFIER or CScriptTokenType.[ expected, got 'DefaultNamed'
+ CCScriptTokenType.int 82:3
+ ERROR_ELEMENT 85:0 CCScriptTokenType.&, CCScriptTokenType.(, CCScriptTokenType.<, CCScriptTokenType.=, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER or CCScriptTokenType.[ expected, got 'DefaultNamed'
  WHITE_SPACE 85:1
- CScriptTokenType.IDENTIFIER 86:12
- CScriptTokenType.( 98:1
- CScriptTokenType.) 99:1
- ERROR_ELEMENT 100:0 CScriptTokenType.!, CScriptTokenType.!=, CScriptTokenType.%, CScriptTokenType.%=, CScriptTokenType.&, CScriptTokenType.&&, CScriptTokenType.&=, CScriptTokenType.(, CScriptTokenType.*, CScriptTokenType.**, CScriptTokenType.**=, CScriptTokenType.*=, CScriptTokenType.+, CScriptTokenType.++, CScriptTokenType.+=, CScriptTokenType.,, CScriptTokenType.-, CScriptTokenType.--, CScriptTokenType.-=, CScriptTokenType.., CScriptTokenType./, CScriptTokenType./=, CScriptTokenType.::, CScriptTokenType.;, CScriptTokenType.<, CScriptTokenType.<<, CScriptTokenType.<<=, CScriptTokenType.<=, CScriptTokenType.=, CScriptTokenType.==, CScriptTokenType.>, CScriptTokenType.>=, CScriptTokenType.>>=, CScriptTokenType.>>>=, CScriptTokenType.?, CScriptTokenType.[, CScriptTokenType.^, CScriptTokenType.^=, CScriptTokenType.and, CScriptTokenType.is, CScriptTokenType.or, CScriptTokenType.xor, CScriptTokenType.|, CScriptTokenType.|= or CScriptTokenType.|| expected, got '{'
+ CCScriptTokenType.IDENTIFIER 86:12
+ CCScriptTokenType.( 98:1
+ CCScriptTokenType.) 99:1
+ ERROR_ELEMENT 100:0 CCScriptTokenType.!, CCScriptTokenType.!=, CCScriptTokenType.%, CCScriptTokenType.%=, CCScriptTokenType.&, CCScriptTokenType.&&, CCScriptTokenType.&=, CCScriptTokenType.(, CCScriptTokenType.*, CCScriptTokenType.**, CCScriptTokenType.**=, CCScriptTokenType.*=, CCScriptTokenType.+, CCScriptTokenType.++, CCScriptTokenType.+=, CCScriptTokenType.,, CCScriptTokenType.-, CCScriptTokenType.--, CCScriptTokenType.-=, CCScriptTokenType.., CCScriptTokenType./, CCScriptTokenType./=, CCScriptTokenType.::, CCScriptTokenType.;, CCScriptTokenType.<, CCScriptTokenType.<<, CCScriptTokenType.<<=, CCScriptTokenType.<=, CCScriptTokenType.=, CCScriptTokenType.==, CCScriptTokenType.>, CCScriptTokenType.>=, CCScriptTokenType.>>=, CCScriptTokenType.>>>=, CCScriptTokenType.?, CCScriptTokenType.[, CCScriptTokenType.^, CCScriptTokenType.^=, CCScriptTokenType.and, CCScriptTokenType.is, CCScriptTokenType.or, CCScriptTokenType.xor, CCScriptTokenType.|, CCScriptTokenType.|= or CCScriptTokenType.|| expected, got '{'
  WHITE_SPACE 100:1
- CScriptTokenType.{ 101:1
+ CCScriptTokenType.{ 101:1
  WHITE_SPACE 102:1
- CScriptTokenType.return 103:6
+ CCScriptTokenType.return 103:6
  ERROR_ELEMENT 109:0 'DefaultTarget' unexpected
  WHITE_SPACE 109:1
- CScriptTokenType.IDENTIFIER 110:13
- CScriptTokenType.( 123:1
- ERROR_ELEMENT 124:0 CScriptTokenType.IDENTIFIER expected, got 'Third'
- CScriptTokenType.IDENTIFIER 124:5
- ERROR_ELEMENT 129:1 CScriptTokenType.!, CScriptTokenType.!=, CScriptTokenType.%, CScriptTokenType.%=, CScriptTokenType.&, CScriptTokenType.&&, CScriptTokenType.&=, CScriptTokenType.(, CScriptTokenType.*, CScriptTokenType.**, CScriptTokenType.**=, CScriptTokenType.*=, CScriptTokenType.+, CScriptTokenType.++, CScriptTokenType.+=, CScriptTokenType.,, CScriptTokenType.-, CScriptTokenType.--, CScriptTokenType.-=, CScriptTokenType.., CScriptTokenType./, CScriptTokenType./=, CScriptTokenType.::, CScriptTokenType.;, CScriptTokenType.<, CScriptTokenType.<<, CScriptTokenType.<<=, CScriptTokenType.<=, CScriptTokenType.=, CScriptTokenType.==, CScriptTokenType.>, CScriptTokenType.>=, CScriptTokenType.>>=, CScriptTokenType.>>>=, CScriptTokenType.?, CScriptTokenType.@, CScriptTokenType.IDENTIFIER, CScriptTokenType.[, CScriptTokenType.^, CScriptTokenType.^=, CScriptTokenType.and, CScriptTokenType.is, CScriptTokenType.or, CScriptTokenType.xor, CScriptTokenType.|, CScriptTokenType.|= or CScriptTokenType.|| expected, got ':'
-  CScriptTokenType.: 129:1
+ CCScriptTokenType.IDENTIFIER 110:13
+ CCScriptTokenType.( 123:1
+ ERROR_ELEMENT 124:0 CCScriptTokenType.IDENTIFIER expected, got 'Third'
+ CCScriptTokenType.IDENTIFIER 124:5
+ ERROR_ELEMENT 129:1 CCScriptTokenType.!, CCScriptTokenType.!=, CCScriptTokenType.%, CCScriptTokenType.%=, CCScriptTokenType.&, CCScriptTokenType.&&, CCScriptTokenType.&=, CCScriptTokenType.(, CCScriptTokenType.*, CCScriptTokenType.**, CCScriptTokenType.**=, CCScriptTokenType.*=, CCScriptTokenType.+, CCScriptTokenType.++, CCScriptTokenType.+=, CCScriptTokenType.,, CCScriptTokenType.-, CCScriptTokenType.--, CCScriptTokenType.-=, CCScriptTokenType.., CCScriptTokenType./, CCScriptTokenType./=, CCScriptTokenType.::, CCScriptTokenType.;, CCScriptTokenType.<, CCScriptTokenType.<<, CCScriptTokenType.<<=, CCScriptTokenType.<=, CCScriptTokenType.=, CCScriptTokenType.==, CCScriptTokenType.>, CCScriptTokenType.>=, CCScriptTokenType.>>=, CCScriptTokenType.>>>=, CCScriptTokenType.?, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER, CCScriptTokenType.[, CCScriptTokenType.^, CCScriptTokenType.^=, CCScriptTokenType.and, CCScriptTokenType.is, CCScriptTokenType.or, CCScriptTokenType.xor, CCScriptTokenType.|, CCScriptTokenType.|= or CCScriptTokenType.|| expected, got ':'
+  CCScriptTokenType.: 129:1
  WHITE_SPACE 130:1
- CScriptTokenType.NUMBER_LITERAL 131:1
- CScriptTokenType., 132:1
+ CCScriptTokenType.NUMBER_LITERAL 131:1
+ CCScriptTokenType., 132:1
  WHITE_SPACE 133:1
- CScriptTokenType.IDENTIFIER 134:5
- ERROR_ELEMENT 139:1 CScriptTokenType.!, CScriptTokenType.!=, CScriptTokenType.%, CScriptTokenType.%=, CScriptTokenType.&, CScriptTokenType.&&, CScriptTokenType.&=, CScriptTokenType.(, CScriptTokenType.*, CScriptTokenType.**, CScriptTokenType.**=, CScriptTokenType.*=, CScriptTokenType.+, CScriptTokenType.++, CScriptTokenType.+=, CScriptTokenType.,, CScriptTokenType.-, CScriptTokenType.--, CScriptTokenType.-=, CScriptTokenType.., CScriptTokenType./, CScriptTokenType./=, CScriptTokenType.::, CScriptTokenType.;, CScriptTokenType.<, CScriptTokenType.<<, CScriptTokenType.<<=, CScriptTokenType.<=, CScriptTokenType.=, CScriptTokenType.==, CScriptTokenType.>, CScriptTokenType.>=, CScriptTokenType.>>=, CScriptTokenType.>>>=, CScriptTokenType.?, CScriptTokenType.@, CScriptTokenType.IDENTIFIER, CScriptTokenType.[, CScriptTokenType.^, CScriptTokenType.^=, CScriptTokenType.and, CScriptTokenType.is, CScriptTokenType.or, CScriptTokenType.xor, CScriptTokenType.|, CScriptTokenType.|= or CScriptTokenType.|| expected, got ':'
-  CScriptTokenType.: 139:1
+ CCScriptTokenType.IDENTIFIER 134:5
+ ERROR_ELEMENT 139:1 CCScriptTokenType.!, CCScriptTokenType.!=, CCScriptTokenType.%, CCScriptTokenType.%=, CCScriptTokenType.&, CCScriptTokenType.&&, CCScriptTokenType.&=, CCScriptTokenType.(, CCScriptTokenType.*, CCScriptTokenType.**, CCScriptTokenType.**=, CCScriptTokenType.*=, CCScriptTokenType.+, CCScriptTokenType.++, CCScriptTokenType.+=, CCScriptTokenType.,, CCScriptTokenType.-, CCScriptTokenType.--, CCScriptTokenType.-=, CCScriptTokenType.., CCScriptTokenType./, CCScriptTokenType./=, CCScriptTokenType.::, CCScriptTokenType.;, CCScriptTokenType.<, CCScriptTokenType.<<, CCScriptTokenType.<<=, CCScriptTokenType.<=, CCScriptTokenType.=, CCScriptTokenType.==, CCScriptTokenType.>, CCScriptTokenType.>=, CCScriptTokenType.>>=, CCScriptTokenType.>>>=, CCScriptTokenType.?, CCScriptTokenType.@, CCScriptTokenType.IDENTIFIER, CCScriptTokenType.[, CCScriptTokenType.^, CCScriptTokenType.^=, CCScriptTokenType.and, CCScriptTokenType.is, CCScriptTokenType.or, CCScriptTokenType.xor, CCScriptTokenType.|, CCScriptTokenType.|= or CCScriptTokenType.|| expected, got ':'
+  CCScriptTokenType.: 139:1
  WHITE_SPACE 140:1
- CScriptTokenType.NUMBER_LITERAL 141:2
+ CCScriptTokenType.NUMBER_LITERAL 141:2
 INPUT 147
-TOKEN CScriptTokenType.int 0:3 0
+TOKEN CCScriptTokenType.int 0:3 0
 TOKEN WHITE_SPACE 3:4 0
-TOKEN CScriptTokenType.IDENTIFIER 4:17 0
-TOKEN CScriptTokenType.( 17:18 0
-TOKEN CScriptTokenType.int 18:21 0
+TOKEN CCScriptTokenType.IDENTIFIER 4:17 0
+TOKEN CCScriptTokenType.( 17:18 0
+TOKEN CCScriptTokenType.int 18:21 0
 TOKEN WHITE_SPACE 21:22 0
-TOKEN CScriptTokenType.IDENTIFIER 22:27 0
+TOKEN CCScriptTokenType.IDENTIFIER 22:27 0
 TOKEN WHITE_SPACE 27:28 0
-TOKEN CScriptTokenType.= 28:29 0
+TOKEN CCScriptTokenType.= 28:29 0
 TOKEN WHITE_SPACE 29:30 0
-TOKEN CScriptTokenType.NUMBER_LITERAL 30:31 0
-TOKEN CScriptTokenType., 31:32 0
+TOKEN CCScriptTokenType.NUMBER_LITERAL 30:31 0
+TOKEN CCScriptTokenType., 31:32 0
 TOKEN WHITE_SPACE 32:33 0
-TOKEN CScriptTokenType.int 33:36 0
+TOKEN CCScriptTokenType.int 33:36 0
 TOKEN WHITE_SPACE 36:37 0
-TOKEN CScriptTokenType.IDENTIFIER 37:43 0
+TOKEN CCScriptTokenType.IDENTIFIER 37:43 0
 TOKEN WHITE_SPACE 43:44 0
-TOKEN CScriptTokenType.= 44:45 0
+TOKEN CCScriptTokenType.= 44:45 0
 TOKEN WHITE_SPACE 45:46 0
-TOKEN CScriptTokenType.NUMBER_LITERAL 46:47 0
-TOKEN CScriptTokenType., 47:48 0
+TOKEN CCScriptTokenType.NUMBER_LITERAL 46:47 0
+TOKEN CCScriptTokenType., 47:48 0
 TOKEN WHITE_SPACE 48:49 0
-TOKEN CScriptTokenType.int 49:52 0
+TOKEN CCScriptTokenType.int 49:52 0
 TOKEN WHITE_SPACE 52:53 0
-TOKEN CScriptTokenType.IDENTIFIER 53:58 0
+TOKEN CCScriptTokenType.IDENTIFIER 53:58 0
 TOKEN WHITE_SPACE 58:59 0
-TOKEN CScriptTokenType.= 59:60 0
+TOKEN CCScriptTokenType.= 59:60 0
 TOKEN WHITE_SPACE 60:61 0
-TOKEN CScriptTokenType.NUMBER_LITERAL 61:62 0
-TOKEN CScriptTokenType.) 62:63 0
+TOKEN CCScriptTokenType.NUMBER_LITERAL 61:62 0
+TOKEN CCScriptTokenType.) 62:63 0
 TOKEN WHITE_SPACE 63:64 0
-TOKEN CScriptTokenType.{ 64:65 0
+TOKEN CCScriptTokenType.{ 64:65 0
 TOKEN WHITE_SPACE 65:66 0
-TOKEN CScriptTokenType.return 66:72 0
+TOKEN CCScriptTokenType.return 66:72 0
 TOKEN WHITE_SPACE 72:73 0
-TOKEN CScriptTokenType.IDENTIFIER 73:78 0
-TOKEN CScriptTokenType.; 78:79 0
+TOKEN CCScriptTokenType.IDENTIFIER 73:78 0
+TOKEN CCScriptTokenType.; 78:79 0
 TOKEN WHITE_SPACE 79:80 0
-TOKEN CScriptTokenType.} 80:81 0
+TOKEN CCScriptTokenType.} 80:81 0
 TOKEN WHITE_SPACE 81:82 0
-TOKEN CScriptTokenType.int 82:85 0
+TOKEN CCScriptTokenType.int 82:85 0
 TOKEN WHITE_SPACE 85:86 0
-TOKEN CScriptTokenType.IDENTIFIER 86:98 0
-TOKEN CScriptTokenType.( 98:99 0
-TOKEN CScriptTokenType.) 99:100 0
+TOKEN CCScriptTokenType.IDENTIFIER 86:98 0
+TOKEN CCScriptTokenType.( 98:99 0
+TOKEN CCScriptTokenType.) 99:100 0
 TOKEN WHITE_SPACE 100:101 0
-TOKEN CScriptTokenType.{ 101:102 0
+TOKEN CCScriptTokenType.{ 101:102 0
 TOKEN WHITE_SPACE 102:103 0
-TOKEN CScriptTokenType.return 103:109 0
+TOKEN CCScriptTokenType.return 103:109 0
 TOKEN WHITE_SPACE 109:110 0
-TOKEN CScriptTokenType.IDENTIFIER 110:123 0
-TOKEN CScriptTokenType.( 123:124 0
-TOKEN CScriptTokenType.IDENTIFIER 124:129 0
-TOKEN CScriptTokenType.: 129:130 0
+TOKEN CCScriptTokenType.IDENTIFIER 110:123 0
+TOKEN CCScriptTokenType.( 123:124 0
+TOKEN CCScriptTokenType.IDENTIFIER 124:129 0
+TOKEN CCScriptTokenType.: 129:130 0
 TOKEN WHITE_SPACE 130:131 0
-TOKEN CScriptTokenType.NUMBER_LITERAL 131:132 0
-TOKEN CScriptTokenType., 132:133 0
+TOKEN CCScriptTokenType.NUMBER_LITERAL 131:132 0
+TOKEN CCScriptTokenType., 132:133 0
 TOKEN WHITE_SPACE 133:134 0
-TOKEN CScriptTokenType.IDENTIFIER 134:139 0
-TOKEN CScriptTokenType.: 139:140 0
+TOKEN CCScriptTokenType.IDENTIFIER 134:139 0
+TOKEN CCScriptTokenType.: 139:140 0
 TOKEN WHITE_SPACE 140:141 0
-TOKEN CScriptTokenType.NUMBER_LITERAL 141:143 0
-TOKEN CScriptTokenType.) 143:144 0
-TOKEN CScriptTokenType.; 144:145 0
+TOKEN CCScriptTokenType.NUMBER_LITERAL 141:143 0
+TOKEN CCScriptTokenType.) 143:144 0
+TOKEN CCScriptTokenType.; 144:145 0
 TOKEN WHITE_SPACE 145:146 0
-TOKEN CScriptTokenType.} 146:147 0
+TOKEN CCScriptTokenType.} 146:147 0
 FILE 0:147
  FUNCTION_DECL 0:81
   TYPE_REF 0:3
-   CScriptTokenType.int 0:3
+   CCScriptTokenType.int 0:3
   WHITE_SPACE 3:1
-  CScriptTokenType.IDENTIFIER 4:13
+  CCScriptTokenType.IDENTIFIER 4:13
   PARAMETER_LIST 17:46
-   CScriptTokenType.( 17:1
+   CCScriptTokenType.( 17:1
    PARAMETER_DECL 18:13
     TYPE_REF 18:3
-     CScriptTokenType.int 18:3
+     CCScriptTokenType.int 18:3
     WHITE_SPACE 21:1
-    CScriptTokenType.IDENTIFIER 22:5
+    CCScriptTokenType.IDENTIFIER 22:5
     WHITE_SPACE 27:1
-    CScriptTokenType.= 28:1
+    CCScriptTokenType.= 28:1
     WHITE_SPACE 29:1
     PRIMARY_EXPR 30:1
-     CScriptTokenType.NUMBER_LITERAL 30:1
-   CScriptTokenType., 31:1
+     CCScriptTokenType.NUMBER_LITERAL 30:1
+   CCScriptTokenType., 31:1
    WHITE_SPACE 32:1
    PARAMETER_DECL 33:14
     TYPE_REF 33:3
-     CScriptTokenType.int 33:3
+     CCScriptTokenType.int 33:3
     WHITE_SPACE 36:1
-    CScriptTokenType.IDENTIFIER 37:6
+    CCScriptTokenType.IDENTIFIER 37:6
     WHITE_SPACE 43:1
-    CScriptTokenType.= 44:1
+    CCScriptTokenType.= 44:1
     WHITE_SPACE 45:1
     PRIMARY_EXPR 46:1
-     CScriptTokenType.NUMBER_LITERAL 46:1
-   CScriptTokenType., 47:1
+     CCScriptTokenType.NUMBER_LITERAL 46:1
+   CCScriptTokenType., 47:1
    WHITE_SPACE 48:1
    PARAMETER_DECL 49:13
     TYPE_REF 49:3
-     CScriptTokenType.int 49:3
+     CCScriptTokenType.int 49:3
     WHITE_SPACE 52:1
-    CScriptTokenType.IDENTIFIER 53:5
+    CCScriptTokenType.IDENTIFIER 53:5
     WHITE_SPACE 58:1
-    CScriptTokenType.= 59:1
+    CCScriptTokenType.= 59:1
     WHITE_SPACE 60:1
     PRIMARY_EXPR 61:1
-     CScriptTokenType.NUMBER_LITERAL 61:1
-   CScriptTokenType.) 62:1
+     CCScriptTokenType.NUMBER_LITERAL 61:1
+   CCScriptTokenType.) 62:1
   WHITE_SPACE 63:1
   COMPOUND_STATEMENT 64:17
-   CScriptTokenType.{ 64:1
+   CCScriptTokenType.{ 64:1
    WHITE_SPACE 65:1
    STATEMENT 66:13
     RETURN_STATEMENT 66:13
-     CScriptTokenType.return 66:6
+     CCScriptTokenType.return 66:6
      WHITE_SPACE 72:1
      VARIABLE_ACCESS_EXPR 73:5
-      CScriptTokenType.IDENTIFIER 73:5
-     CScriptTokenType.; 78:1
+      CCScriptTokenType.IDENTIFIER 73:5
+     CCScriptTokenType.; 78:1
    WHITE_SPACE 79:1
-   CScriptTokenType.} 80:1
+   CCScriptTokenType.} 80:1
  WHITE_SPACE 81:1
  FUNCTION_DECL 82:65
   TYPE_REF 82:3
-   CScriptTokenType.int 82:3
+   CCScriptTokenType.int 82:3
   WHITE_SPACE 85:1
-  CScriptTokenType.IDENTIFIER 86:12
+  CCScriptTokenType.IDENTIFIER 86:12
   PARAMETER_LIST 98:2
-   CScriptTokenType.( 98:1
-   CScriptTokenType.) 99:1
+   CCScriptTokenType.( 98:1
+   CCScriptTokenType.) 99:1
   WHITE_SPACE 100:1
   COMPOUND_STATEMENT 101:46
-   CScriptTokenType.{ 101:1
+   CCScriptTokenType.{ 101:1
    WHITE_SPACE 102:1
    STATEMENT 103:42
     RETURN_STATEMENT 103:42
-     CScriptTokenType.return 103:6
+     CCScriptTokenType.return 103:6
      WHITE_SPACE 109:1
      POSTFIX_EXPR 110:34
       VARIABLE_ACCESS_EXPR 110:13
-       CScriptTokenType.IDENTIFIER 110:13
+       CCScriptTokenType.IDENTIFIER 110:13
       ARG_LIST 123:21
-       CScriptTokenType.( 123:1
+       CCScriptTokenType.( 123:1
        ARGUMENT 124:8
-        CScriptTokenType.IDENTIFIER 124:5
-        CScriptTokenType.: 129:1
+        CCScriptTokenType.IDENTIFIER 124:5
+        CCScriptTokenType.: 129:1
         WHITE_SPACE 130:1
         PRIMARY_EXPR 131:1
-         CScriptTokenType.NUMBER_LITERAL 131:1
-       CScriptTokenType., 132:1
+         CCScriptTokenType.NUMBER_LITERAL 131:1
+       CCScriptTokenType., 132:1
        WHITE_SPACE 133:1
        ARGUMENT 134:9
-        CScriptTokenType.IDENTIFIER 134:5
-        CScriptTokenType.: 139:1
+        CCScriptTokenType.IDENTIFIER 134:5
+        CCScriptTokenType.: 139:1
         WHITE_SPACE 140:1
         PRIMARY_EXPR 141:2
-         CScriptTokenType.NUMBER_LITERAL 141:2
-       CScriptTokenType.) 143:1
-     CScriptTokenType.; 144:1
+         CCScriptTokenType.NUMBER_LITERAL 141:2
+       CCScriptTokenType.) 143:1
+     CCScriptTokenType.; 144:1
    WHITE_SPACE 145:1
-   CScriptTokenType.} 146:1
+   CCScriptTokenType.} 146:1

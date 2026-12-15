@@ -1,0 +1,753 @@
+{
+    "name": "ccscript",
+    "scopeName": "source.ccscript",
+    "patterns": [
+        {
+            "name": "string.quoted.other.raw.ccscript",
+            "begin": "\\b(?:LR|R)\"([^ ()\\\\\\t\\r\\n]{0,16})\\(",
+            "end": "\\)\\1\""
+        },
+        {
+            "name": "string.quoted.double.ccscript",
+            "begin": "\\bL\"",
+            "end": "\"",
+            "patterns": [
+                {
+                    "include": "#string_escaped_char"
+                }
+            ]
+        },
+        {
+            "name": "constant.character.ccscript",
+            "begin": "\\bL'",
+            "end": "'",
+            "patterns": [
+                {
+                    "include": "#string_escaped_char"
+                }
+            ]
+        },
+        {
+            "name": "constant.numeric.ccscript",
+            "match": "\\b(?:0[xX][0-9a-fA-F]+[uUlL]*|0[bB][01]+[uUlL]*|[0-9]+(?:\\.[0-9]*)?(?:[eE][+-]?[0-9]+)?[fFuUlL]*)\\b"
+        },
+        {
+            "name": "keyword.operator.ccscript",
+            "match": "<=>|\\boperator\\b"
+        },
+        {
+            "name": "keyword.statement.ccscript",
+            "match": "\\b(for|if|return|continue|break|default|else|while|case|switch)\\b|\\[\\[\\s*fallthrough\\s*\\]\\]"
+        },
+        {
+            "name": "keyword.preprocessor.ccscript",
+            "match": "\\b(?:TEXT|DECLARE_DYNAMIC_(?:MULTICAST_)?DELEGATE(?:_RetVal)?(?:_[A-Za-z]+)?)\\b"
+        },
+        {
+            "name": "keyword.declaration.ccscript",
+            "match": "\\b(class|struct|enum|namespace|using)\\b"
+        },
+        {
+            "name": "keyword.type.ccscript",
+            "match": "\\b(void|auto|char|const|static|virtual|explicit|final|override|delete|sizeof)\\b"
+        },
+        {
+            "name": "keyword.code.ccscript",
+            "match": "\\b(Cast|Super)\\b"
+        },
+        {
+            "name": "keyword.code.ccscript.NAME_None.name",
+            "match": "\\bNAME_None\\b"
+        },
+        {
+            "name": "keyword.code.ccscript.nullptr.reference",
+            "match": "\\bnullptr\\b"
+        },
+        {
+            "name": "keyword.code.ccscript.this.reference",
+            "match": "\\bthis\\b"
+        },
+        {
+            "name": "keyword.code.ccscript.true.boolean",
+            "match": "\\btrue\\b"
+        },
+        {
+            "name": "keyword.code.ccscript.false.boolean",
+            "match": "\\bfalse\\b"
+        },
+        {
+            "name": "keyword.access.ccscript",
+            "match": "\\b(private|protected|access)\\b"
+        },
+        {
+            "name": "storage.type.primitive.ccscript",
+            "match": "\\b(int|float|double|bool|int32|int64|int16|int8|uint32|uint64|uint16|uint8|float32|float64)\\b"
+        },
+        {
+            "match": "::",
+            "name": "punctuation.separator.namespace.access.ccscript"
+        },
+        {
+            "name": "meta.unrealmacro.property.angelsript",
+            "begin": "(UPROPERTY)\\(",
+            "beginCaptures": {
+                "1": {
+                    "name": "variable.other.enummember"
+                }
+            },
+            "end": "\\)",
+            "patterns": [
+                {
+                    "include": "#strings"
+                },
+                {
+                    "include": "#numbers"
+                },
+                {
+                    "include": "#macro_parens"
+                },
+                {
+                    "name": "keyword.specifier.ccscript",
+                    "match": "\\b(BlueprintReadWrite|BlueprintReadOnly|BlueprintHidden|EditInstanceOnly|EditDefaultsOnly|EditAnywhere|NotEditable|NotVisible|EditConst|VisibleAnywhere|VisibleInstanceOnly|VisibleDefaultsOnly|AdvancedDisplay|Transient|Config|Interp|AssetRegistrySearchable|NoClear|Category|Keywords|ToolTip|DisplayName|EditInline|ExposeOnSpawn|EditFixedSize|BlueprintProtected|DefaultComponent|OverrideComponent|RootComponent|ShowOnActor|Attach|AttachSocket|Meta|Instanced|BlueprintSetter|BlueprintGetter|Replicated|ReplicatedUsing|NotReplicated|ReplicationCondition|ReplicationPushModel|BindWidget|BindWidgetAnim|BindWidgetOptional|BindComponent|SaveGame)\\b"
+                }
+            ]
+        },
+        {
+            "name": "meta.unrealmacro.meta.angelsript",
+            "begin": "(UMETA)\\(",
+            "beginCaptures": {
+                "1": {
+                    "name": "variable.other.enummember"
+                }
+            },
+            "end": "\\)",
+            "patterns": [
+                {
+                    "include": "#strings"
+                },
+                {
+                    "include": "#numbers"
+                },
+                {
+                    "include": "#macro_parens"
+                },
+                {
+                    "name": "keyword.specifier.ccscript",
+                    "match": "\\b(DisplayName|Hidden)\\b"
+                }
+            ]
+        },
+        {
+            "name": "meta.unrealmacro.function.angelsript",
+            "begin": "(UFUNCTION)\\(",
+            "beginCaptures": {
+                "1": {
+                    "name": "variable.other.enummember"
+                }
+            },
+            "end": "\\)",
+            "patterns": [
+                {
+                    "include": "#strings"
+                },
+                {
+                    "include": "#numbers"
+                },
+                {
+                    "include": "#macro_parens"
+                },
+                {
+                    "name": "keyword.specifier.ccscript",
+                    "match": "\\b(BlueprintCallable|NotBlueprintCallable|BlueprintPure|BlueprintEvent|NetFunction|CrumbFunction|DevFunction|Unreliable|BlueprintOverride|CallInEditor|Category|Keywords|ToolTip|DisplayName|BlueprintProtected|Meta|NetMulticast|Server|Client|WithValidation|BlueprintAuthorityOnly)\\b"
+                }
+            ]
+        },
+        {
+            "name": "meta.unrealmacro.class.angelsript",
+            "begin": "(UCLASS)\\(",
+            "beginCaptures": {
+                "1": {
+                    "name": "variable.other.enummember"
+                }
+            },
+            "end": "\\)",
+            "patterns": [
+                {
+                    "include": "#strings"
+                },
+                {
+                    "include": "#numbers"
+                },
+                {
+                    "include": "#macro_parens"
+                },
+                {
+                    "name": "keyword.specifier.ccscript",
+                    "match": "\\b(Placeable|NotPlaceable|NotBlueprintable|Blueprintable|Abstract|Transient|HideDropdown|Config|Deprecated|HideCategories|DefaultConfig|ComponentWrapperClass|ClassGroup|Meta)\\b"
+                }
+            ]
+        },
+        {
+            "name": "meta.unrealmacro.struct.angelsript",
+            "begin": "(USTRUCT)\\(",
+            "beginCaptures": {
+                "1": {
+                    "name": "variable.other.enummember"
+                }
+            },
+            "end": "\\)",
+            "patterns": [
+                {
+                    "include": "#strings"
+                },
+                {
+                    "include": "#numbers"
+                },
+                {
+                    "include": "#macro_parens"
+                },
+                {
+                    "name": "keyword.specifier.ccscript",
+                    "match": "\\b(Meta)\\b"
+                }
+            ]
+        },
+        {
+            "name": "meta.unrealmacro.enum.angelsript",
+            "begin": "(UENUM)\\(",
+            "beginCaptures": {
+                "1": {
+                    "name": "variable.other.enummember"
+                }
+            },
+            "end": "\\)",
+            "patterns": [
+                {
+                    "include": "#strings"
+                },
+                {
+                    "include": "#numbers"
+                },
+                {
+                    "include": "#macro_parens"
+                },
+                {
+                    "name": "keyword.specifier.ccscript",
+                    "match": "\\b(Meta)\\b"
+                }
+            ]
+        },
+        {
+            "match": "\\b(asset) ([A-Za-z0-9_]+) (of) ([A-Za-z0-9_]+)\\b",
+            "captures": {
+                "1": {
+                    "name": "keyword.statement.ccscript"
+                },
+                "3": {
+                    "name": "keyword.statement.ccscript"
+                }
+            }
+        },
+        {
+            "name": "meta.preprocessor.angelsript",
+            "begin": "^\\s*#",
+            "end": "(?=\\n)"
+        },
+        {
+            "begin": "f\"",
+            "beginCaptures": {
+                "0": {
+                    "name": "keyword.operator.quantifier.regexp"
+                }
+            },
+            "end": "\"",
+            "endCaptures": {
+                "0": {
+                    "name": "keyword.operator.quantifier.regexp"
+                }
+            },
+            "name": "string.quoted.double.ccscript",
+            "patterns": [
+                {
+                    "include": "#string_escaped_char"
+                },
+                {
+                    "match": "{{",
+                    "name": "string.quoted.double.ccscript"
+                },
+                {
+                    "match": "}}",
+                    "name": "string.quoted.double.ccscript"
+                },
+                {
+                    "begin": "{",
+                    "beginCaptures": {
+                        "0": {
+                            "name": "keyword.formatexpression.ccscript"
+                        }
+                    },
+                    "patterns": [
+                        {
+                            "include": "source.ccscript"
+                        }
+                    ],
+                    "name": "meta.embedded.expression.ccscript",
+                    "end": "=?\\s*(:(.?[=<>^])?[0-9dxXbconeEfFgG=,+-\\.^%#\\s]*)?(}|(?=\")|(?=\n))",
+                    "endCaptures": {
+                        "0": {
+                            "name": "keyword.formatexpression.ccscript"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "include": "#comments"
+        },
+        {
+            "include": "#numbers"
+        },
+        {
+            "include": "#operators"
+        },
+        {
+            "include": "#strings"
+        }
+    ],
+    "repository": {
+        "comments": {
+            "patterns": [
+                {
+                    "name": "comment.block.ccscript",
+                    "begin": "(\\/\\*)",
+                    "beginCaptures": {
+                        "1": {
+                            "name": "punctuation.definition.comment.begin.ccscript"
+                        }
+                    },
+                    "end": "(\\*\\/)",
+                    "endCaptures": {
+                        "1": {
+                            "name": "punctuation.definition.comment.end.ccscript"
+                        }
+                    }
+                },
+                {
+                    "name": "comment.line.double-slash.ccscript",
+                    "begin": "(\\/\\/)",
+                    "beginCaptures": {
+                        "1": {
+                            "name": "punctuation.definition.comment.ccscript"
+                        }
+                    },
+                    "end": "(?=\\n)",
+                    "patterns": [
+                        {}
+                    ]
+                }
+            ]
+        },
+        "numbers": {
+            "match": "(?<!\\w)\\.?\\d(?:(?:[0-9a-zA-Z_\\.]|')|(?<=[eEpP])[+-])*",
+            "captures": {
+                "0": {
+                    "patterns": [
+                        {
+                            "begin": "(?=.)",
+                            "end": "$",
+                            "patterns": [
+                                {
+                                    "match": "(\\G0[xX])([0-9a-fA-F](?:[0-9a-fA-F]|((?<=[0-9a-fA-F])'(?=[0-9a-fA-F])))*)?((?:(?<=[0-9a-fA-F])\\.|\\.(?=[0-9a-fA-F])))([0-9a-fA-F](?:[0-9a-fA-F]|((?<=[0-9a-fA-F])'(?=[0-9a-fA-F])))*)?((?<!')([pP])(\\+?)(\\-?)((?:[0-9](?:[0-9]|(?:(?<=[0-9a-fA-F])'(?=[0-9a-fA-F])))*)))?([lLfF](?!\\w))?$",
+                                    "captures": {
+                                        "1": {
+                                            "name": "keyword.other.unit.hexadecimal.ccscript"
+                                        },
+                                        "2": {
+                                            "name": "constant.numeric.hexadecimal.ccscript",
+                                            "patterns": [
+                                                {
+                                                    "match": "(?<=[0-9a-fA-F])'(?=[0-9a-fA-F])",
+                                                    "name": "punctuation.separator.constant.numeric"
+                                                }
+                                            ]
+                                        },
+                                        "3": {
+                                            "name": "punctuation.separator.constant.numeric"
+                                        },
+                                        "4": {
+                                            "name": "constant.numeric.hexadecimal.ccscript"
+                                        },
+                                        "5": {
+                                            "name": "constant.numeric.hexadecimal.ccscript",
+                                            "patterns": [
+                                                {
+                                                    "match": "(?<=[0-9a-fA-F])'(?=[0-9a-fA-F])",
+                                                    "name": "punctuation.separator.constant.numeric"
+                                                }
+                                            ]
+                                        },
+                                        "6": {
+                                            "name": "punctuation.separator.constant.numeric"
+                                        },
+                                        "8": {
+                                            "name": "keyword.other.unit.exponent.hexadecimal.ccscript"
+                                        },
+                                        "9": {
+                                            "name": "keyword.operator.plus.exponent.hexadecimal.ccscript"
+                                        },
+                                        "10": {
+                                            "name": "keyword.operator.minus.exponent.hexadecimal.ccscript"
+                                        },
+                                        "11": {
+                                            "name": "constant.numeric.exponent.hexadecimal.ccscript",
+                                            "patterns": [
+                                                {
+                                                    "match": "(?<=[0-9a-fA-F])'(?=[0-9a-fA-F])",
+                                                    "name": "punctuation.separator.constant.numeric"
+                                                }
+                                            ]
+                                        },
+                                        "12": {
+                                            "name": "keyword.other.unit.suffix.floating-point.ccscript"
+                                        }
+                                    }
+                                },
+                                {
+                                    "match": "(\\G(?=[0-9.])(?!0[xXbB]))([0-9](?:[0-9]|((?<=[0-9a-fA-F])'(?=[0-9a-fA-F])))*)?((?:(?<=[0-9])\\.|\\.(?=[0-9])))([0-9](?:[0-9]|((?<=[0-9a-fA-F])'(?=[0-9a-fA-F])))*)?((?<!')([eE])(\\+?)(\\-?)((?:[0-9](?:[0-9]|(?:(?<=[0-9a-fA-F])'(?=[0-9a-fA-F])))*)))?([lLfF](?!\\w))?$",
+                                    "captures": {
+                                        "2": {
+                                            "name": "constant.numeric.decimal.ccscript",
+                                            "patterns": [
+                                                {
+                                                    "match": "(?<=[0-9a-fA-F])'(?=[0-9a-fA-F])",
+                                                    "name": "punctuation.separator.constant.numeric"
+                                                }
+                                            ]
+                                        },
+                                        "3": {
+                                            "name": "punctuation.separator.constant.numeric"
+                                        },
+                                        "4": {
+                                            "name": "constant.numeric.decimal.point.ccscript"
+                                        },
+                                        "5": {
+                                            "name": "constant.numeric.decimal.ccscript",
+                                            "patterns": [
+                                                {
+                                                    "match": "(?<=[0-9a-fA-F])'(?=[0-9a-fA-F])",
+                                                    "name": "punctuation.separator.constant.numeric"
+                                                }
+                                            ]
+                                        },
+                                        "6": {
+                                            "name": "punctuation.separator.constant.numeric"
+                                        },
+                                        "8": {
+                                            "name": "keyword.other.unit.exponent.decimal.ccscript"
+                                        },
+                                        "9": {
+                                            "name": "keyword.operator.plus.exponent.decimal.ccscript"
+                                        },
+                                        "10": {
+                                            "name": "keyword.operator.minus.exponent.decimal.ccscript"
+                                        },
+                                        "11": {
+                                            "name": "constant.numeric.exponent.decimal.ccscript",
+                                            "patterns": [
+                                                {
+                                                    "match": "(?<=[0-9a-fA-F])'(?=[0-9a-fA-F])",
+                                                    "name": "punctuation.separator.constant.numeric"
+                                                }
+                                            ]
+                                        },
+                                        "12": {
+                                            "name": "keyword.other.unit.suffix.floating-point.ccscript"
+                                        }
+                                    }
+                                },
+                                {
+                                    "match": "(\\G0[bB])([01](?:[01]|((?<=[0-9a-fA-F])'(?=[0-9a-fA-F])))*)((?:(?:(?:(?:(?:[uU]|[uU]ll?)|[uU]LL?)|ll?[uU]?)|LL?[uU]?)|[fF])(?!\\w))?$",
+                                    "captures": {
+                                        "1": {
+                                            "name": "keyword.other.unit.binary.ccscript"
+                                        },
+                                        "2": {
+                                            "name": "constant.numeric.binary.ccscript",
+                                            "patterns": [
+                                                {
+                                                    "match": "(?<=[0-9a-fA-F])'(?=[0-9a-fA-F])",
+                                                    "name": "punctuation.separator.constant.numeric"
+                                                }
+                                            ]
+                                        },
+                                        "3": {
+                                            "name": "punctuation.separator.constant.numeric"
+                                        },
+                                        "4": {
+                                            "name": "keyword.other.unit.suffix.integer.ccscript"
+                                        }
+                                    }
+                                },
+                                {
+                                    "match": "(\\G0[oO])((?:[0-7]|((?<=[0-9a-fA-F])'(?=[0-9a-fA-F])))+)((?:(?:(?:(?:(?:[uU]|[uU]ll?)|[uU]LL?)|ll?[uU]?)|LL?[uU]?)|[fF])(?!\\w))?$",
+                                    "captures": {
+                                        "1": {
+                                            "name": "keyword.other.unit.octal.ccscript"
+                                        },
+                                        "2": {
+                                            "name": "constant.numeric.octal.ccscript",
+                                            "patterns": [
+                                                {
+                                                    "match": "(?<=[0-9a-fA-F])'(?=[0-9a-fA-F])",
+                                                    "name": "punctuation.separator.constant.numeric"
+                                                }
+                                            ]
+                                        },
+                                        "3": {
+                                            "name": "punctuation.separator.constant.numeric"
+                                        },
+                                        "4": {
+                                            "name": "keyword.other.unit.suffix.integer.ccscript"
+                                        }
+                                    }
+                                },
+                                {
+                                    "match": "(\\G0[xX])([0-9a-fA-F](?:[0-9a-fA-F]|((?<=[0-9a-fA-F])'(?=[0-9a-fA-F])))*)((?<!')([pP])(\\+?)(\\-?)((?:[0-9](?:[0-9]|(?:(?<=[0-9a-fA-F])'(?=[0-9a-fA-F])))*)))?((?:(?:(?:(?:(?:[uU]|[uU]ll?)|[uU]LL?)|ll?[uU]?)|LL?[uU]?)|[fF])(?!\\w))?$",
+                                    "captures": {
+                                        "1": {
+                                            "name": "keyword.other.unit.hexadecimal.ccscript"
+                                        },
+                                        "2": {
+                                            "name": "constant.numeric.hexadecimal.ccscript",
+                                            "patterns": [
+                                                {
+                                                    "match": "(?<=[0-9a-fA-F])'(?=[0-9a-fA-F])",
+                                                    "name": "punctuation.separator.constant.numeric"
+                                                }
+                                            ]
+                                        },
+                                        "3": {
+                                            "name": "punctuation.separator.constant.numeric"
+                                        },
+                                        "5": {
+                                            "name": "keyword.other.unit.exponent.hexadecimal.ccscript"
+                                        },
+                                        "6": {
+                                            "name": "keyword.operator.plus.exponent.hexadecimal.ccscript"
+                                        },
+                                        "7": {
+                                            "name": "keyword.operator.minus.exponent.hexadecimal.ccscript"
+                                        },
+                                        "8": {
+                                            "name": "constant.numeric.exponent.hexadecimal.ccscript",
+                                            "patterns": [
+                                                {
+                                                    "match": "(?<=[0-9a-fA-F])'(?=[0-9a-fA-F])",
+                                                    "name": "punctuation.separator.constant.numeric"
+                                                }
+                                            ]
+                                        },
+                                        "9": {
+                                            "name": "keyword.other.unit.suffix.integer.ccscript"
+                                        }
+                                    }
+                                },
+                                {
+                                    "match": "(\\G(?=[0-9.])(?!0[xXbB]))([0-9](?:[0-9]|((?<=[0-9a-fA-F])'(?=[0-9a-fA-F])))*)((?<!')([eE])(\\+?)(\\-?)((?:[0-9](?:[0-9]|(?:(?<=[0-9a-fA-F])'(?=[0-9a-fA-F])))*)))?((?:(?:(?:(?:(?:[uU]|[uU]ll?)|[uU]LL?)|ll?[uU]?)|LL?[uU]?)|[fF])(?!\\w))?$",
+                                    "captures": {
+                                        "2": {
+                                            "name": "constant.numeric.decimal.ccscript",
+                                            "patterns": [
+                                                {
+                                                    "match": "(?<=[0-9a-fA-F])'(?=[0-9a-fA-F])",
+                                                    "name": "punctuation.separator.constant.numeric"
+                                                }
+                                            ]
+                                        },
+                                        "3": {
+                                            "name": "punctuation.separator.constant.numeric"
+                                        },
+                                        "5": {
+                                            "name": "keyword.other.unit.exponent.decimal.ccscript"
+                                        },
+                                        "6": {
+                                            "name": "keyword.operator.plus.exponent.decimal.ccscript"
+                                        },
+                                        "7": {
+                                            "name": "keyword.operator.minus.exponent.decimal.ccscript"
+                                        },
+                                        "8": {
+                                            "name": "constant.numeric.exponent.decimal.ccscript",
+                                            "patterns": [
+                                                {
+                                                    "match": "(?<=[0-9a-fA-F])'(?=[0-9a-fA-F])",
+                                                    "name": "punctuation.separator.constant.numeric"
+                                                }
+                                            ]
+                                        },
+                                        "9": {
+                                            "name": "keyword.other.unit.suffix.integer.ccscript"
+                                        }
+                                    }
+                                },
+                                {
+                                    "match": "(?:(?:[0-9a-zA-Z_\\.]|')|(?<=[eEpP])[+-])+",
+                                    "name": "constant.numeric.decimal.ccscript"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
+        },
+        "string_escaped_char": {
+            "patterns": [
+                {
+                    "match": "(?x)\\\\ (\n\\\\\t\t\t |\n[abefnprtv'\"?]   |\n[0-3]\\d{,2}\t |\n[4-7]\\d?\t\t|\nx[a-fA-F0-9]{,2} |\nu[a-fA-F0-9]{,4} |\nU[a-fA-F0-9]{,8} )",
+                    "name": "constant.character.escape.ccscript"
+                },
+                {
+                    "match": "\\\\.",
+                    "name": "invalid.illegal.unknown-escape.ccscript"
+                }
+            ]
+        },
+        "line_continuation_character": {
+            "patterns": [
+                {
+                    "match": "(\\\\)\\n",
+                    "captures": {
+                        "1": {
+                            "name": "constant.character.escape.line-continuation.ccscript"
+                        }
+                    }
+                }
+            ]
+        },
+        "strings": {
+            "patterns": [
+                {
+                    "begin": "\"",
+                    "beginCaptures": {
+                        "0": {
+                            "name": "punctuation.definition.string.begin.ccscript"
+                        }
+                    },
+                    "end": "\"",
+                    "endCaptures": {
+                        "0": {
+                            "name": "punctuation.definition.string.end.ccscript"
+                        }
+                    },
+                    "name": "string.quoted.double.ccscript",
+                    "patterns": [
+                        {
+                            "include": "#string_escaped_char"
+                        },
+                        {
+                            "include": "#line_continuation_character"
+                        }
+                    ]
+                },
+                {
+                    "begin": "'",
+                    "beginCaptures": {
+                        "0": {
+                            "name": "punctuation.definition.string.begin.ccscript"
+                        }
+                    },
+                    "end": "'",
+                    "endCaptures": {
+                        "0": {
+                            "name": "punctuation.definition.string.end.ccscript"
+                        }
+                    },
+                    "name": "string.quoted.single.ccscript",
+                    "patterns": [
+                        {
+                            "include": "#string_escaped_char"
+                        },
+                        {
+                            "include": "#line_continuation_character"
+                        }
+                    ]
+                }
+            ]
+        },
+        "operators": {
+            "patterns": [
+                {
+                    "match": "--",
+                    "name": "keyword.operator.decrement.ccscript"
+                },
+                {
+                    "match": "\\+\\+",
+                    "name": "keyword.operator.increment.ccscript"
+                },
+                {
+                    "match": "%=|\\+=|-=|\\*=|(?<!\\()/=",
+                    "name": "keyword.operator.assignment.compound.ccscript"
+                },
+                {
+                    "match": "&=|\\^=|<<=|>>=|\\|=",
+                    "name": "keyword.operator.assignment.compound.bitwise.ccscript"
+                },
+                {
+                    "match": "<<|>>",
+                    "name": "keyword.operator.bitwise.shift.ccscript"
+                },
+                {
+                    "match": "!=|<=|>=|==|<|>",
+                    "name": "keyword.operator.comparison.ccscript"
+                },
+                {
+                    "match": "&&|!|\\|\\|",
+                    "name": "keyword.operator.logical.ccscript"
+                },
+                {
+                    "match": "&|\\||\\^|~",
+                    "name": "keyword.operator.ccscript"
+                },
+                {
+                    "match": "=",
+                    "name": "keyword.operator.assignment.ccscript"
+                },
+                {
+                    "match": "%|\\*|/|-|\\+",
+                    "name": "keyword.operator.ccscript"
+                },
+                {
+                    "begin": "(\\?)",
+                    "beginCaptures": {
+                        "1": {
+                            "name": "keyword.operator.ternary.ccscript"
+                        }
+                    },
+                    "end": "(:)",
+                    "endCaptures": {
+                        "1": {
+                            "name": "keyword.operator.ternary.ccscript"
+                        }
+                    },
+                    "patterns": [
+                        {
+                            "include": "$base"
+                        }
+                    ]
+                }
+            ]
+        },
+        "macro_parens": {
+            "begin": "\\(",
+            "end": "\\)",
+            "patterns": [
+                {
+                    "include": "#strings"
+                },
+                {
+                    "include": "#numbers"
+                }
+            ]
+        }
+    }
+}

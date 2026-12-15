@@ -10,7 +10,7 @@ using JetBrains.ReSharper.Psi.Modules;
 using JetBrains.ReSharper.Psi.Search;
 using JetBrains.ReSharper.Psi.Tree;
 using JetBrains.Util.DataStructures;
-using ReSharperPlugin.CScript;
+using ReSharperPlugin.CCScript;
 
 internal static class Program
 {
@@ -48,7 +48,7 @@ internal static class Program
         });
         var source = Stub<IPsiSourceFile>.Create((method, _) => method == "get_Document" ? document : throw new Exception(method));
         var excluded = Stub<IPsiSourceFile>.Create((method, _) => method == "get_Document" ? document : throw new Exception(method));
-        var range = new UsageRange("F:/Script 中文/Probe.as", 0, 1, 1, 5, 1, 9);
+        var range = new UsageRange("F:/Script 中文/Probe.ccs", 0, 1, 1, 5, 1, 9);
         var query = new NativeUsageQuery("NativeCall", [new NativeDeclaration("F:/Native.h", 17, 1, 4)]);
         var calls = 0;
         var searcher = new NativeUsageSearcher([query], actual => {
@@ -61,9 +61,9 @@ internal static class Program
         Require(!searcher.ProcessProjectItem(source, consumer) && found.Count == 0, "Initial phase must preserve other native searchers");
         var phase = searcher.TryCreateSecondPhaseInfo(new Domains(), new Domain([source]), []);
         Require(phase.Searcher == searcher && phase.SearchDomain is Domain { IsEmpty: false }, "Build the filtered second search phase");
-        Require(searcher.ProcessProjectItem(source, consumer), "Emit AS results through the native consumer");
+        Require(searcher.ProcessProjectItem(source, consumer), "Emit CCScript results through the native consumer");
         Require(!searcher.ProcessProjectItem(excluded, consumer), "Exclude out-of-scope script files");
-        Require(found.Count == 1, "Deduplicate AS references");
+        Require(found.Count == 1, "Deduplicate CCScript references");
         var actualRange = ((FindResultText)found.Single()).DocumentRange.TextRange;
         Require(actualRange.StartOffset == content.IndexOf("Call", StringComparison.Ordinal) && actualRange.Length == 4,
             "Map UTF-16 positions using backend CRLF document coordinates");

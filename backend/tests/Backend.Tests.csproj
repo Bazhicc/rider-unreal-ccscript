@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
-    <AssemblyName>CScript.Backend.Tests</AssemblyName>
+    <AssemblyName>CCScript.Backend.Tests</AssemblyName>
     <OutputType>Exe</OutputType>
     <RollForward>LatestMajor</RollForward>
     <ImplicitUsings>enable</ImplicitUsings>

@@ -1,9 +1,9 @@
 {
-    "name": "cscript-ls",
-    "description": "CScript language server for Unreal Engine CScript projects.",
-    "version": "0.1.0",
+    "name": "ccscript-ls",
+    "description": "CCScript language server for Unreal Engine CCScript projects.",
+    "version": "1.0.0",
     "bin": {
-        "cscript-ls": "dist/server.js"
+        "ccscript-ls": "dist/server.js"
     },
     "author": "Hazelight",
     "license": "MIT",
@@ -34,7 +34,7 @@
         "typecheck": "tsc --noEmit",
         "prebuild": "npm run typecheck",
         "build": "node esbuild.js",
-        "generate:grammar": "peggy pegjs/cscript.pegjs --output pegjs/cscript.js --allowed-start-rules start,start_global,start_class,start_enum",
+        "generate:grammar": "peggy pegjs/ccscript.pegjs --output pegjs/ccscript.js --allowed-start-rules start,start_global,start_class,start_enum",
         "test": "npm run build && node --test test/*.test.cjs",
         "prepare": "npm run build"
     }

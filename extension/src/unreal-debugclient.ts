@@ -1,3 +1,5 @@
+import { writeString } from '../../shared/unreal-string';
+
 'use strict';
 
 import { Socket } from 'net';
@@ -139,13 +141,6 @@ function writeInt(value : number) : Buffer
     return newBuffer;
 }
 
-function writeString(str : string) : Buffer
-{
-    let newBuffer = Buffer.alloc(4);
-    newBuffer.writeInt32LE(str.length+1, 0);
-    return Buffer.concat([newBuffer, Buffer.from(str+"\0", "binary")]);
-}
-
 let pendingBuffer : Buffer = Buffer.alloc(0);
 
 export function readMessages(buffer : Buffer) : Array<Message>
@@ -189,16 +184,14 @@ export function connect(hostname: string, port : number)
         sendDisconnect();
         unreal.destroy();
     }
-    unreal = new Socket;
+    const socket = new Socket();
+    unreal = socket;
+    pendingBuffer = Buffer.alloc(0);
     connected = true;
 
-	//connection.console.log('Connecting to unreal editor...');
-	unreal.connect(port, hostname, function()
-	{
-		//connection.console.log('Connection to unreal editor established.');
-	});
-
-	unreal.on("data", function(data : Buffer) {
+    socket.connect(port, hostname);
+    socket.on("data", function(data: Buffer) {
+        if (socket !== unreal) return;
 		let messages : Array<Message> = readMessages(data);
 		for (let msg of messages)
 		{
@@ -241,29 +234,20 @@ export function connect(hostname: string, port : number)
 		}
 	});
 
-	unreal.on("error", function() {
-		if (unreal != null)
-		{
-			unreal.destroy();
-			unreal = null;
-
-            events.emit("Closed");
-		}
-	});
-
-	unreal.on("close", function() {
-		if (unreal != null)
-		{
-			unreal.destroy();
-			unreal = null;
-
-            events.emit("Closed");
-		}
-	});
+    // The filter handshake closes its socket before the actual debug session connects.
+    // A delayed close from that socket must not terminate the new session.
+    socket.on("error", () => socket.destroy());
+    socket.once("close", () => {
+        if (socket !== unreal) return;
+        unreal = null;
+        connected = false;
+        events.emit("Closed");
+    });
 }
 
 export function disconnect()
 {
+    if (!unreal) return;
     sendDisconnect();
     unreal.destroy();
     unreal = null;

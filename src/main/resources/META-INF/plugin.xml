@@ -1,11 +1,11 @@
 <!-- Plugin Configuration File: https://plugins.jetbrains.com/docs/intellij/plugin-configuration-file.html -->
 <idea-plugin require-restart="true">
     <!-- Unique identifier of the plugin. It should be FQN, cannot be changed between the plugin versions. -->
-    <id>com.bazhicc.unreal.cscript</id>
+    <id>com.bazhicc.unreal.ccscript</id>
 
     <!-- Public plugin name should be written in Title Case.
          Guidelines: https://plugins.jetbrains.com/docs/marketplace/best-practices-for-listing.html#plugin-name -->
-    <name>CScript</name>
+    <name>CCScript</name>
 
     <!-- A displayed Vendor name or Organization ID displayed on the Plugins Page. -->
     <vendor url="https://github.com/Bazhicc/rider-unreal-cscript">Bazhicc</vendor>
@@ -13,20 +13,20 @@
     <!-- Description of the plugin displayed on the Plugin Page and IDE Plugin Manager.
          Guidelines: https://plugins.jetbrains.com/docs/marketplace/best-practices-for-listing.html#plugin-description -->
     <description><![CDATA[
-        <p>CScript provides CScript language tools for Unreal Engine projects in Rider.</p>
+        <p>CCScript provides CCScript language tools for Unreal Engine projects in Rider.</p>
         <ul>
-            <li>Syntax support for the modified CScript engine, including standard operators, access labels, scoped enums, dynamic delegates, C++ literals, and conditional compilation.</li>
+            <li>Syntax support for the modified CCScript engine, including standard operators, access labels, scoped enums, dynamic delegates, C++ literals, and conditional compilation.</li>
             <li>Syntax and semantic highlighting using Rider's C++ color settings.</li>
             <li>Completion, hover, diagnostics, navigation, references, and rename through the bundled language server.</li>
-            <li>Navigation between CScript and indexed Unreal C++ declarations, with CScript references in C++ Find Usages.</li>
+            <li>Navigation between CCScript and indexed Unreal C++ declarations, with CCScript references in C++ Find Usages.</li>
             <li>Debugging a running Unreal Editor or game with breakpoints, stepping, variables, and expression evaluation.</li>
-            <li>CScript-aware formatting with bundled Clang-Format, selection formatting, and project style overrides.</li>
+            <li>CCScript-aware formatting with bundled Clang-Format, selection formatting, and project style overrides.</li>
         </ul>
-        <p>Requires an Unreal project with CScript enabled and Node.js 22 or later.
-        Open the project or its Script folder, then configure Settings | Tools | CScript.
+        <p>Requires an Unreal project with CCScript enabled and Node.js 22 or later.
+        Open the project or its Script folder, then configure Settings | Tools | CCScript.
         The language server and formatter are included; a separate VS Code installation is not required.</p>
         <p>Native syntax parsing and highlighting are available while the language server starts or is disconnected.
-        Unreal compile diagnostics and debugging require a running Unreal Editor or game with CScript enabled.</p>
+        Unreal compile diagnostics and debugging require a running Unreal Editor or game with CCScript enabled.</p>
         <p><a href="https://github.com/Bazhicc/rider-unreal-cscript#install-and-configure">Setup and documentation</a>
         | <a href="https://github.com/Bazhicc/rider-unreal-cscript/issues">Report an issue</a></p>
     ]]></description>
@@ -43,73 +43,73 @@
          Read more: https://plugins.jetbrains.com/docs/intellij/plugin-extension-points.html -->
     <projectListeners>
         <listener
-            class="com.bazhicc.cscript.CScriptCppCacheVfsListener"
+            class="com.bazhicc.ccscript.CCScriptCppCacheVfsListener"
             topic="com.intellij.openapi.vfs.newvfs.BulkFileListener"/>
     </projectListeners>
 
     <extensions defaultExtensionNs="com.intellij">
-        <applicationService serviceImplementation="com.bazhicc.cscript.CScriptSettings"/>
+        <applicationService serviceImplementation="com.bazhicc.ccscript.CCScriptSettings"/>
         <applicationConfigurable
             parentId="tools"
-            instance="com.bazhicc.cscript.CScriptSettingsConfigurable"
-            id="com.bazhicc.unreal.cscript.settings"
-            displayName="CScript"/>
-        <platform.lsp.serverSupportProvider implementation="com.bazhicc.cscript.CScriptLspServerSupportProvider"/>
-        <notificationGroup id="CScript LSP" displayType="BALLOON"/>
-        <notificationGroup id="CScript Clang-Format" displayType="BALLOON"/>
+            instance="com.bazhicc.ccscript.CCScriptSettingsConfigurable"
+            id="com.bazhicc.unreal.ccscript.settings"
+            displayName="CCScript"/>
+        <platform.lsp.serverSupportProvider implementation="com.bazhicc.ccscript.CCScriptLspServerSupportProvider"/>
+        <notificationGroup id="CCScript LSP" displayType="BALLOON"/>
+        <notificationGroup id="CCScript Clang-Format" displayType="BALLOON"/>
         <fileType
-            name="CScript"
-            implementationClass="com.bazhicc.cscript.CScriptFileType"
+            name="CCScript"
+            implementationClass="com.bazhicc.ccscript.CCScriptFileType"
             fieldName="INSTANCE"
-            language="CScript"
-            extensions="as" />
-        <configurationType implementation="com.bazhicc.cscript.CScriptConfigurationType"/>
-        <programRunner implementation="com.bazhicc.cscript.CScriptProgramRunner"/>
-        <xdebugger.breakpointType implementation="com.bazhicc.cscript.CScriptBreakpointType"/>
-        <postStartupActivity implementation="com.bazhicc.cscript.CScriptProjectSetupActivity"/>
-        <postStartupActivity implementation="com.bazhicc.cscript.CScriptNativeUsageStartupActivity"/>
-        <projectService serviceImplementation="com.bazhicc.cscript.CScriptInlineValuesService" id="CSCRIPT_INLINE_VALUES"/>
-        <editor.linePainter implementation="com.bazhicc.cscript.CScriptEditorLinePainter"/>
+            language="ccscript"
+            extensions="ccs" />
+        <configurationType implementation="com.bazhicc.ccscript.CCScriptConfigurationType"/>
+        <programRunner implementation="com.bazhicc.ccscript.CCScriptProgramRunner"/>
+        <xdebugger.breakpointType implementation="com.bazhicc.ccscript.CCScriptBreakpointType"/>
+        <postStartupActivity implementation="com.bazhicc.ccscript.CCScriptProjectSetupActivity"/>
+        <postStartupActivity implementation="com.bazhicc.ccscript.CCScriptNativeUsageStartupActivity"/>
+        <projectService serviceImplementation="com.bazhicc.ccscript.CCScriptInlineValuesService" id="CCSCRIPT_INLINE_VALUES"/>
+        <editor.linePainter implementation="com.bazhicc.ccscript.CCScriptEditorLinePainter"/>
 
         <lang.parserDefinition
-                language="CScript"
-                implementationClass="com.bazhicc.cscript.CScriptParserDefinition"/>
+                language="ccscript"
+                implementationClass="com.bazhicc.ccscript.CCScriptParserDefinition"/>
         <lang.syntaxHighlighterFactory
-                language="CScript"
-                implementationClass="com.bazhicc.cscript.CScriptSyntaxHighlighterFactory"/>
-        <annotator language="CScript" implementationClass="com.bazhicc.cscript.CScriptAnnotator"/>
-        <lang.psiStructureViewFactory language="CScript"
-                implementationClass="com.bazhicc.cscript.CScriptStructureViewFactory"/>
+                language="ccscript"
+                implementationClass="com.bazhicc.ccscript.CCScriptSyntaxHighlighterFactory"/>
+        <annotator language="ccscript" implementationClass="com.bazhicc.ccscript.CCScriptAnnotator"/>
+        <lang.psiStructureViewFactory language="ccscript"
+                implementationClass="com.bazhicc.ccscript.CCScriptStructureViewFactory"/>
 
         <colorSettingsPage
-                implementation="com.bazhicc.cscript.CScriptColorSettingsPage"/>
+                implementation="com.bazhicc.ccscript.CCScriptColorSettingsPage"/>
 
-        <gotoDeclarationHandler implementation="com.bazhicc.cscript.CScriptLspNavigation" order="first"/>
-        <lang.findUsagesProvider language="CScript"
-                implementationClass="com.bazhicc.cscript.CScriptFindUsagesProvider"/>
-        <findUsagesHandlerFactory implementation="com.bazhicc.cscript.CScriptFindUsagesHandlerFactory" order="first"/>
-        <renameHandler implementation="com.bazhicc.cscript.CScriptRenameHandler" order="first"/>
-        <gotoDeclarationHandler implementation="com.bazhicc.cscript.CScriptCppNavigation" order="last"/>
-        <lang.commenter language="CScript" implementationClass="com.bazhicc.cscript.CScriptCommenter"/>
-        <projectService serviceImplementation="com.bazhicc.cscript.formatter.FormatterSettings"/>
-        <projectConfigurable parentId="tools" id="com.bazhicc.unreal.cscript.formatter.settings"
-            displayName="CScript Clang-Format"
-            instance="com.bazhicc.cscript.formatter.FormatterConfigurable"/>
-        <formattingService implementation="com.bazhicc.cscript.formatter.CScriptFormattingService" order="first"/>
-        <externalFormatProcessor id="CSCRIPT_CLANG_FORMAT"
-            implementation="com.bazhicc.cscript.formatter.CScriptExternalFormatProcessor" order="first"/>
-        <typedHandler implementation="com.bazhicc.cscript.formatter.CScriptTypedHandler"/>
-        <enterHandlerDelegate implementation="com.bazhicc.cscript.formatter.CScriptEnterHandler"/>
+        <gotoDeclarationHandler implementation="com.bazhicc.ccscript.CCScriptLspNavigation" order="first"/>
+        <lang.findUsagesProvider language="ccscript"
+                implementationClass="com.bazhicc.ccscript.CCScriptFindUsagesProvider"/>
+        <findUsagesHandlerFactory implementation="com.bazhicc.ccscript.CCScriptFindUsagesHandlerFactory" order="first"/>
+        <renameHandler implementation="com.bazhicc.ccscript.CCScriptRenameHandler" order="first"/>
+        <gotoDeclarationHandler implementation="com.bazhicc.ccscript.CCScriptCppNavigation" order="last"/>
+        <lang.commenter language="ccscript" implementationClass="com.bazhicc.ccscript.CCScriptCommenter"/>
+        <projectService serviceImplementation="com.bazhicc.ccscript.formatter.FormatterSettings"/>
+        <projectConfigurable parentId="tools" id="com.bazhicc.unreal.ccscript.formatter.settings"
+            displayName="CCScript Clang-Format"
+            instance="com.bazhicc.ccscript.formatter.FormatterConfigurable"/>
+        <formattingService implementation="com.bazhicc.ccscript.formatter.CCScriptFormattingService" order="first"/>
+        <externalFormatProcessor id="CCSCRIPT_CLANG_FORMAT"
+            implementation="com.bazhicc.ccscript.formatter.CCScriptExternalFormatProcessor" order="first"/>
+        <typedHandler implementation="com.bazhicc.ccscript.formatter.CCScriptTypedHandler"/>
+        <enterHandlerDelegate implementation="com.bazhicc.ccscript.formatter.CCScriptEnterHandler"/>
     </extensions>
     <actions>
-        <action id="CScriptClangFormat.Format" class="com.bazhicc.cscript.formatter.FormatAction"
-            text="Format CScript with Clang-Format" description="Format the selection or current CScript file">
+        <action id="CCScriptClangFormat.Format" class="com.bazhicc.ccscript.formatter.FormatAction"
+            text="Format CCScript with Clang-Format" description="Format the selection or current CCScript file">
             <add-to-group group-id="CodeMenu" anchor="last"/>
             <add-to-group group-id="EditorPopupMenu" anchor="last"/>
             <keyboard-shortcut keymap="$default" first-keystroke="control alt ENTER"/>
         </action>
-        <action id="CScriptClangFormat.GenerateConfig" class="com.bazhicc.cscript.formatter.GenerateConfigAction"
-            text="CScript Clang-Format: Generate Config File" description="Create a project .clang-format file">
+        <action id="CCScriptClangFormat.GenerateConfig" class="com.bazhicc.ccscript.formatter.GenerateConfigAction"
+            text="CCScript Clang-Format: Generate Config File" description="Create a project .clang-format file">
             <add-to-group group-id="ToolsMenu" anchor="last"/>
         </action>
     </actions>
