@@ -10,7 +10,7 @@
     "channel": "default",
     "hidden": false,
     "archive": "build/distributions/CCScript-1.0.0.zip",
-    "sha256": "78628437fb87ed0bbc76217d160f9b3d13086288ed90e72a9b04a83e68f824b6"
+    "sha256": "0cacaef96cb6b47308aa527a2685f61bb3a405fa436ed5d55ebc870362d3c10d"
   },
   "compatibility": {
     "product": "Rider",
@@ -19,10 +19,10 @@
     "additionalRuntime": "Node.js 22 or later"
   },
   "links": {
-    "website": "https://github.com/Bazhicc/rider-unreal-cscript",
-    "source": "https://github.com/Bazhicc/rider-unreal-cscript",
-    "documentation": "https://github.com/Bazhicc/rider-unreal-cscript#install-and-configure",
-    "issueTracker": "https://github.com/Bazhicc/rider-unreal-cscript/issues"
+    "website": "https://github.com/Bazhicc/rider-unreal-ccscript",
+    "source": "https://github.com/Bazhicc/rider-unreal-ccscript",
+    "documentation": "https://github.com/Bazhicc/rider-unreal-ccscript#install-and-configure",
+    "issueTracker": "https://github.com/Bazhicc/rider-unreal-ccscript/issues"
   },
   "suggestedTag": "Programming Language",
   "descriptionSource": "src/main/resources/META-INF/plugin.xml",
@@ -37,11 +37,11 @@
     "log": "build/ccscript-acceptance.log",
     "pluginVerifier": "Compatible with RD-261.27258.81. 73 deprecated and 13 experimental API usages.",
     "packageAudit": "build/ccscript-package-audit.json",
-    "distributionLog": "build/ccscript-final-distribution.log",
-    "archiveMetadata": "Verified 31 Rider class registrations, the backend DLL and all 427 files in the tested JVM archive. The packaged JAR contains no legacy package entries. Both installers bundle the same language server.",
+    "distributionLog": "build/ccscript-rename-rider.log",
+    "archiveMetadata": "Verified the renamed repository links in both installers, 31 registered Rider classes and the backend DLL. Only META-INF/plugin.xml changed among the 427 files in the tested JAR. The VS Code JavaScript bundles match the tested extension.",
     "sharedServerSha256": "b5ce190dfe1b26644683fb5a0306f10266d8d67a650f1fd33389482aec5db4b0",
     "vsix": "build/distributions/CCScript-1.0.0.vsix",
-    "vsixSha256": "38a47bac9b68f96dcc3692c8b58328112465290b00c237f50ee13847c8d763b3"
+    "vsixSha256": "410efabcecb1ab691a406f87e6e10e41625ce11d0e3e3f997ccc6f00310b8e51"
   },
   "gettingStartedHtml": "<ol><li>Install the CCScript ZIP with Settings | Plugins | Install Plugin from Disk and restart Rider.</li><li>Open the Unreal project or its Script folder, then open a .ccs file.</li><li>In Settings | Tools | CCScript, select the bundled language server and provide a Node.js 22 or later executable if needed.</li><li>Start an Unreal Editor or game with CCScript enabled, then run a CCScript debug configuration with the matching host and port.</li></ol>",
   "submissionState": "not_submitted_pending_upstream_permission",

@@ -8,7 +8,7 @@
     <name>CCScript</name>
 
     <!-- A displayed Vendor name or Organization ID displayed on the Plugins Page. -->
-    <vendor url="https://github.com/Bazhicc/rider-unreal-cscript">Bazhicc</vendor>
+    <vendor url="https://github.com/Bazhicc/rider-unreal-ccscript">Bazhicc</vendor>
 
     <!-- Description of the plugin displayed on the Plugin Page and IDE Plugin Manager.
          Guidelines: https://plugins.jetbrains.com/docs/marketplace/best-practices-for-listing.html#plugin-description -->
@@ -27,8 +27,8 @@
         The language server and formatter are included; a separate VS Code installation is not required.</p>
         <p>Native syntax parsing and highlighting are available while the language server starts or is disconnected.
         Unreal compile diagnostics and debugging require a running Unreal Editor or game with CCScript enabled.</p>
-        <p><a href="https://github.com/Bazhicc/rider-unreal-cscript#install-and-configure">Setup and documentation</a>
-        | <a href="https://github.com/Bazhicc/rider-unreal-cscript/issues">Report an issue</a></p>
+        <p><a href="https://github.com/Bazhicc/rider-unreal-ccscript#install-and-configure">Setup and documentation</a>
+        | <a href="https://github.com/Bazhicc/rider-unreal-ccscript/issues">Report an issue</a></p>
     ]]></description>
 
     <!-- Product and plugin compatibility requirements.
