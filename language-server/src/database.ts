@@ -1862,7 +1862,7 @@ export class DBNamespace
     {
         for (let decl of this.declarations)
         {
-            if (decl.declaredModule)
+            if (decl.declaredModule && decl.declaredOffset >= 0)
                 return decl;
         }
         return null;
@@ -2090,9 +2090,13 @@ export function ReplaceTemplateType(typename : string, templateTypes : Array<str
 
 export function GetTypeByName(typename : string) : DBType | null
 {
+    if (!typename)
+        return null;
+    if (typename.indexOf("::") != -1)
+        return LookupType(null, typename);
     let found = TypesByName.get(typename);
     if (found instanceof Array)
-        return found[0];
+        return found.find(type => !type.namespace || type.namespace.isRootNamespace()) ?? found[0];
     else
         return found;
 }
@@ -2220,7 +2224,7 @@ export function DeclareNamespace(namespace : DBNamespace, name : string, decl : 
 export function RemoveNamespaceDeclaration(namespace : DBNamespace, moduleName : string)
 {
     namespace.removeScriptDeclarations(moduleName);
-    if (namespace.declarations.length == 0 && namespace.parentNamespace)
+    if (namespace.declarations.length == 0 && namespace.childNamespaces.size == 0 && namespace.symbols.size == 0 && namespace.parentNamespace)
         namespace.parentNamespace.removeChildNamespace(namespace);
 }
 
@@ -2235,13 +2239,24 @@ export function LookupType(namespace : DBNamespace, typename : string) : DBType 
     if (namespaceIndex == -1)
     {
         let found = TypesByName.get(identifier);
-        if (found instanceof Array)
-            found = found[0];
-
-        if (found)
+        const candidates = found instanceof Array ? found : found ? [found] : [];
+        if (candidates.length > 0)
         {
-            if (!namespace || !found.namespace || namespace == found.namespace || namespace.isChildNamespaceOf(found.namespace))
-                return found;
+            if (!namespace)
+            {
+                return candidates.find(type => !type.namespace || type.namespace.isRootNamespace()) ?? candidates[0];
+            }
+            let checkNamespace : DBNamespace | null = namespace;
+            while (checkNamespace)
+            {
+                const match = candidates.find(type => type.namespace === checkNamespace);
+                if (match)
+                    return match;
+                checkNamespace = checkNamespace.parentNamespace;
+            }
+            const rootMatch = candidates.find(type => !type.namespace || type.namespace.isRootNamespace());
+            if (rootMatch)
+                return rootMatch;
         }
     }
     else

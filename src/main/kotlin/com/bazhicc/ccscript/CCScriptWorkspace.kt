@@ -7,7 +7,7 @@ import java.nio.file.SimpleFileVisitor
 import java.nio.file.attribute.BasicFileAttributes
 
 /** Directory and module prefix are computed once by the shared server for both IDEs. */
-data class CCScriptRoot(val directory: String, val prefix: String) {
+data class CCScriptRoot(val directory: String, val prefix: String, val namespace: String = "") {
     private fun base() = Path.of(directory).toAbsolutePath().normalize()
 
     fun module(file: Path): String? {

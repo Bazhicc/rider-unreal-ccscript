@@ -37,6 +37,7 @@ import org.eclipse.lsp4j.*
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicBoolean
 import com.intellij.openapi.util.Disposer
+import com.intellij.openapi.util.SystemInfo
 import com.intellij.util.concurrency.AppExecutorUtil
 import com.intellij.ui.ColoredTextContainer
 import com.intellij.ui.SimpleTextAttributes
@@ -178,6 +179,25 @@ class CCScriptBreakpointHandler(
     private val pendingFlush = HashSet<String>()
     // Paths whose files have unsaved changes; breakpoints are not sent to the server while dirty
     private val dirtyPaths = HashSet<String>()
+    // Tracks recently saved paths so stale server replies before hot-reload don't snap shifted IDE breakpoints back.
+    private val recentlySavedUntilMs = HashMap<String, Long>()
+
+    private fun normalizePath(path: String): String {
+        val stripped = path.removePrefix("file://").replace('\\', '/')
+        return if (SystemInfo.isWindows) stripped.lowercase() else stripped
+    }
+
+    fun isRecentlySaved(path: String): Boolean {
+        val key = normalizePath(path)
+        val now = System.currentTimeMillis()
+        return synchronized(recentlySavedUntilMs) {
+            val until = recentlySavedUntilMs[key] ?: return@synchronized false
+            if (now <= until) true else {
+                recentlySavedUntilMs.remove(key)
+                false
+            }
+        }
+    }
 
     private fun dbgLog(msg: String) {
         if (CCScriptSettings.getInstance().logDebugMessages) {
@@ -187,20 +207,22 @@ class CCScriptBreakpointHandler(
     }
 
     private fun scheduleFlush(path: String, module: String) {
-        val shouldSchedule = synchronized(pendingFlush) { pendingFlush.add(path) }
+        val key = normalizePath(path)
+        val shouldSchedule = synchronized(pendingFlush) { pendingFlush.add(key) }
         if (shouldSchedule) {
             ApplicationManager.getApplication().invokeLater {
-                synchronized(pendingFlush) { pendingFlush.remove(path) }
+                synchronized(pendingFlush) { pendingFlush.remove(key) }
                 flushFile(path, module)
             }
         }
     }
 
     private fun flushFile(path: String, module: String) {
+        val key = normalizePath(path)
         val bpsForFile = synchronized(breakpointIds) {
-            breakpointIds.entries.filter { it.key.fileUrl.removePrefix("file://") == path }.toList()
+            breakpointIds.entries.filter { normalizePath(it.key.fileUrl) == key }.toList()
         }
-        val isDirty = synchronized(dirtyPaths) { path in dirtyPaths }
+        val isDirty = synchronized(dirtyPaths) { key in dirtyPaths }
         dbgLog("flushFile path=$path count=${bpsForFile.size}, dirty=$isDirty")
         process.client.sendClearBreakpoints(path, module)
         if (!isDirty) {
@@ -214,10 +236,11 @@ class CCScriptBreakpointHandler(
     }
 
     fun markFileDirty(path: String) {
-        if (!synchronized(dirtyPaths) { dirtyPaths.add(path) }) return
+        val key = normalizePath(path)
+        if (!synchronized(dirtyPaths) { dirtyPaths.add(key) }) return
         val module = process.moduleNameForPath(path)
         val bpsForFile = synchronized(breakpointIds) {
-            breakpointIds.entries.filter { it.key.fileUrl.removePrefix("file://") == path }.toList()
+            breakpointIds.entries.filter { normalizePath(it.key.fileUrl) == key }.toList()
         }
         dbgLog("markFileDirty path=$path — invalidating ${bpsForFile.size} breakpoint(s)")
         if (bpsForFile.isNotEmpty()) {
@@ -231,13 +254,20 @@ class CCScriptBreakpointHandler(
     }
 
     fun restoreSavedFile(path: String) {
-        if (synchronized(dirtyPaths) { dirtyPaths.remove(path) }) syncFile(path)
+        val key = normalizePath(path)
+        if (synchronized(dirtyPaths) { dirtyPaths.remove(key) }) {
+            synchronized(recentlySavedUntilMs) {
+                recentlySavedUntilMs[key] = System.currentTimeMillis() + 2000L
+            }
+            syncFile(path)
+        }
     }
 
     fun syncFile(path: String) {
+        val key = normalizePath(path)
         val module = process.moduleNameForPath(path)
         val bpsForFile = synchronized(breakpointIds) {
-            breakpointIds.entries.filter { it.key.fileUrl.removePrefix("file://") == path }.toList()
+            breakpointIds.entries.filter { normalizePath(it.key.fileUrl) == key }.toList()
         }
         dbgLog("syncFile path=$path count=${bpsForFile.size}")
         val toSend = synchronized(breakpointIds) {
@@ -258,18 +288,19 @@ class CCScriptBreakpointHandler(
 
     override fun registerBreakpoint(bp: XLineBreakpoint<CCScriptBreakpointProperties>) {
         val path = bp.fileUrl.removePrefix("file://")
+        val key = normalizePath(path)
         val line = bp.line + 1 // XDebugger is 0-based, Unreal expects 1-based
         val module = process.moduleNameForPath(path)
         // Reuse the ID of any existing breakpoint at the same line (VS Code pattern),
         // otherwise assign a new one.
         val id = synchronized(breakpointIds) {
             val existing = breakpointIds.entries
-                .find { it.key.fileUrl.removePrefix("file://") == path && it.key.line + 1 == line }
+                .find { normalizePath(it.key.fileUrl) == key && it.key.line + 1 == line }
             val resolvedId = existing?.value ?: nextId++
             breakpointIds[bp] = resolvedId
             resolvedId
         }
-        val isDirty = synchronized(dirtyPaths) { path in dirtyPaths }
+        val isDirty = synchronized(dirtyPaths) { key in dirtyPaths }
         dbgLog("register id=$id path=$path line=$line dirty=$isDirty")
         if (isDirty) {
             ApplicationManager.getApplication().invokeLater {
@@ -285,10 +316,11 @@ class CCScriptBreakpointHandler(
 
     override fun unregisterBreakpoint(bp: XLineBreakpoint<CCScriptBreakpointProperties>, temporary: Boolean) {
         val path = bp.fileUrl.removePrefix("file://")
+        val key = normalizePath(path)
         val line = bp.line + 1
         val module = process.moduleNameForPath(path)
         val id = synchronized(breakpointIds) { breakpointIds.remove(bp) }
-        val isDirty = synchronized(dirtyPaths) { path in dirtyPaths }
+        val isDirty = synchronized(dirtyPaths) { key in dirtyPaths }
         dbgLog("unregister id=$id path=$path line=$line temporary=$temporary dirty=$isDirty")
         scheduleFlush(path, module)
     }
@@ -324,8 +356,9 @@ class CCScriptBreakpointHandler(
     }
 
     fun hasBreakpointAt(path: String, line: Int): Boolean {
+        val key = normalizePath(path)
         return synchronized(breakpointIds) {
-            breakpointIds.keys.any { it.fileUrl.removePrefix("file://") == path && it.line + 1 == line }
+            breakpointIds.keys.any { normalizePath(it.fileUrl) == key && it.line + 1 == line }
         }
     }
 }
@@ -641,6 +674,10 @@ class CCScriptProcess(
                         session.setBreakpointInvalid(bp, "No executable code at this line")
                     }
                     adjustedLine != bp.line + 1 -> {
+                        if (breakpointHandler.isRecentlySaved(path)) {
+                            session.setBreakpointInvalid(bp, "Waiting for Unreal hot reload...")
+                            return@invokeLater
+                        }
                         // Server placed the breakpoint at a different line (script not yet recompiled).
                         // Check if another breakpoint already exists at the server's line.
                         val bpType = bp.type as? CCScriptBreakpointType ?: return@invokeLater

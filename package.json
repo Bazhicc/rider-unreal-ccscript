@@ -13,7 +13,8 @@
         "Debuggers"
     ],
     "activationEvents": [
-        "onDebug",
+        "onDebugResolve:ccscript",
+        "onDebugInitialConfigurations",
         "onLanguage:ccscript"
     ],
     "repository": {
@@ -531,12 +532,12 @@
                             "port": {
                                 "type": "number",
                                 "description": "Port to CCScript debug server. If 0, we use the Unreal Connection Port from the extension settings.",
-                                "default:": 0
+                                "default": 0
                             },
                             "hostname": {
                                 "type": "string",
                                 "description": "Hostname to CCScript debug server",
-                                "default:": "localhost"
+                                "default": "localhost"
                             }
                         }
                     }

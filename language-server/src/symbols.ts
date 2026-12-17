@@ -65,7 +65,9 @@ export function GetSymbolDefinition(scriptModule : scriptfiles.CCScriptModule, f
         case scriptfiles.CCScriptSymbolType.Typename:
         case scriptfiles.CCScriptSymbolType.TemplateBaseType:
         {
-            let dbtype = typedb.GetTypeByName(findSymbol.symbol_name);
+            let scope = scriptModule ? scriptModule.getScopeAt(findSymbol.start) : null;
+            let dbtype = (scope ? typedb.LookupType(scope.getNamespace(), findSymbol.symbol_name) : null)
+                || typedb.GetTypeByName(findSymbol.symbol_name);
             if (dbtype && dbtype.declaredModule)
             {
                 let symbolModule = scriptfiles.GetModule(dbtype.declaredModule);
@@ -93,7 +95,7 @@ export function GetSymbolDefinition(scriptModule : scriptfiles.CCScriptModule, f
             {
                 for (let decl of namespace.declarations)
                 {
-                    if (!decl.declaredModule)
+                    if (!decl.declaredModule || decl.declaredOffset < 0)
                         continue;
 
                     let declModule = scriptfiles.GetModule(decl.declaredModule);
@@ -1057,7 +1059,7 @@ export function WorkspaceSymbols( query : string ) : WorkspaceSymbol[]
             else
                 symbol.kind = SymbolKind.Class;
 
-            symbol.data = dbtype.name;
+            symbol.data = qualifiedTypename;
             symbols.push(symbol);
         }
 
@@ -1086,7 +1088,7 @@ export function WorkspaceSymbols( query : string ) : WorkspaceSymbol[]
                     else
                         symbol.name = memberPrefix+dbfunc.name+"()";
 
-                    symbol.data = [dbtype.name, dbfunc.name, dbfunc.id];
+                    symbol.data = [qualifiedTypename, dbfunc.name, dbfunc.id];
                     symbol.location = {uri: scriptModule.displayUri};
 
                     if (dbfunc.isBlueprintEvent)
@@ -1108,7 +1110,7 @@ export function WorkspaceSymbols( query : string ) : WorkspaceSymbol[]
 
                     let symbol = <WorkspaceSymbol> {};
                     symbol.name = memberPrefix+dbprop.name;
-                    symbol.data = [dbtype.name, dbprop.name];
+                    symbol.data = [qualifiedTypename, dbprop.name];
                     symbol.location = {uri: scriptModule.displayUri};
 
                     symbol.kind = SymbolKind.Field;
@@ -1130,24 +1132,30 @@ export function WorkspaceSymbols( query : string ) : WorkspaceSymbol[]
         {
             let scriptDecl = namespace.getFirstScriptDeclaration();
             if (!scriptDecl)
-                continue;
-
-            let scriptModule = scriptfiles.GetModule(scriptDecl.declaredModule);
-            if (!scriptModule)
-                continue;
-
-            typeIsMatching = displayName.toLowerCase().indexOf(query) != -1;
-            if (typeIsMatching && !namespace.isShadowingType())
             {
-                let symbol = <WorkspaceSymbol> {
-                    name: qualifiedName,
-                };
+                if (!namespace.declarations.some(decl => decl.declaredModule != null))
+                    continue;
+                typeIsMatching = displayName.toLowerCase().indexOf(query) != -1;
+            }
+            else
+            {
+                let scriptModule = scriptfiles.GetModule(scriptDecl.declaredModule);
+                if (!scriptModule)
+                    continue;
 
-                symbol.location = {uri: scriptModule.displayUri};
-                symbol.kind = SymbolKind.Namespace;
-                symbol.data = namespace.getQualifiedNamespace();
+                typeIsMatching = displayName.toLowerCase().indexOf(query) != -1;
+                if (typeIsMatching && !namespace.isShadowingType())
+                {
+                    let symbol = <WorkspaceSymbol> {
+                        name: qualifiedName,
+                    };
 
-                symbols.push(symbol);
+                    symbol.location = {uri: scriptModule.displayUri};
+                    symbol.kind = SymbolKind.Namespace;
+                    symbol.data = namespace.getQualifiedNamespace();
+
+                    symbols.push(symbol);
+                }
             }
         }
 

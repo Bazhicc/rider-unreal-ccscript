@@ -8,6 +8,7 @@ export const templateSuffix = suffix + '.template';
 export interface ScriptRoot {
     directory: string;
     prefix: string;
+    namespace: string;
 }
 
 function entries(dir: string) {
@@ -19,15 +20,49 @@ function descriptor(dir: string, extension: string) {
     return entries(dir).find(entry => entry.isFile() && entry.name.endsWith(extension))?.name;
 }
 
+function configuredScriptNamespace(projectDir: string): string {
+    const ini = path.join(projectDir, 'Config/DefaultEngine.ini');
+    if (!fs.existsSync(ini)) return '';
+    let inCct = false;
+    for (const rawLine of fs.readFileSync(ini, 'utf8').split(/\r?\n/)) {
+        const line = rawLine.trim();
+        if (!line || line.startsWith(';') || line.startsWith('#')) continue;
+        const section = line.match(/^\[([^\]]+)\]$/);
+        if (section) {
+            inCct = section[1].trim() === 'CCT';
+            continue;
+        }
+        if (!inCct) continue;
+        const match = line.match(/^ScriptNamespace\s*=\s*([^\s;#]+)/);
+        if (match) return match[1].trim();
+    }
+    return '';
+}
+
 function rootInfo(directory: string): ScriptRoot {
     const parent = path.dirname(directory);
     if (path.basename(directory) === 'Script') {
         const plugin = descriptor(parent, '.uplugin');
-        if (plugin) return { directory, prefix: 'Plugin.' + path.basename(plugin, '.uplugin') + '.' };
+        if (plugin) {
+            const owner = path.basename(plugin, '.uplugin');
+            return { directory, prefix: 'Plugin.' + owner + '.', namespace: owner };
+        }
         const project = descriptor(parent, '.uproject');
-        if (project) return { directory, prefix: 'Project.' + path.basename(project, '.uproject') + '.' };
+        if (project) {
+            const owner = path.basename(project, '.uproject');
+            const namespace = configuredScriptNamespace(parent) || owner;
+            return { directory, prefix: 'Project.' + owner + '.', namespace };
+        }
     }
-    return { directory, prefix: '' };
+    return { directory, prefix: '', namespace: '' };
+}
+
+export function ownerNamespace(roots: ScriptRoot[], modulename: string): string {
+    for (const root of roots) {
+        if (root.prefix && modulename.startsWith(root.prefix)) return root.namespace;
+    }
+    const match = modulename.match(/^(?:Project|Plugin)\.([^.]+)\./);
+    return match ? match[1] : '';
 }
 
 // UE is authoritative for enabled plugins, including plugins outside the project.

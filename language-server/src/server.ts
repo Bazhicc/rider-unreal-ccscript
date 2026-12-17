@@ -51,7 +51,7 @@ import { mergeClientSettings } from './client_settings';
 import { foldingRanges, selectionRanges } from './editor_structure';
 import * as fs from 'fs';
 import * as path from 'node:path';
-import { ScriptRoot, scriptRoots, moduleName, scriptGlob, suffix, templateSuffix } from '../../shared/scripts';
+import { ScriptRoot, scriptRoots, moduleName, ownerNamespace, scriptGlob, suffix, templateSuffix } from '../../shared/scripts';
 import {glob, IOptions} from 'glob';
 
 import {
@@ -90,6 +90,57 @@ let ResolveQueue : Array<scriptfiles.CCScriptModule> = [];
 let ResolveQueueIndex = 0;
 let IsServicingQueues = false;
 let ResolvedWithoutUnreal = false;
+let initialDiscoveryPromise: Promise<void> = Promise.resolve();
+
+function hasExactDiskCcsFile(file: string): boolean {
+    if (!file.endsWith(suffix)) return false;
+    try {
+        if (!fs.statSync(file).isFile()) return false;
+        return fs.realpathSync.native(file).endsWith(suffix);
+    } catch {
+        return false;
+    }
+}
+
+async function ensureInitialModulesReady(drainParse = false): Promise<void> {
+    await initialDiscoveryPromise;
+    while (LoadQueueIndex < LoadQueue.length) {
+        const mod = LoadQueue[LoadQueueIndex++];
+        if (!mod.created) continue;
+        if (!mod.loaded)
+            scriptfiles.UpdateModuleFromDisk(mod);
+        ParseQueue.push(mod);
+    }
+    if (LoadQueue.length !== 0) {
+        LoadQueue = [];
+        LoadQueueIndex = 0;
+    }
+    if (drainParse) {
+        while (ParseQueueIndex < ParseQueue.length) {
+            const mod = ParseQueue[ParseQueueIndex++];
+            if (!mod.created) continue;
+            if (!mod.parsed)
+                scriptfiles.ParseModule(mod);
+            PostProcessTypesQueue.push(mod);
+        }
+        if (ParseQueue.length !== 0) {
+            ParseQueue = [];
+            ParseQueueIndex = 0;
+            scriptfiles.SetInitialParseDone();
+        }
+        while (PostProcessTypesQueueIndex < PostProcessTypesQueue.length) {
+            const mod = PostProcessTypesQueue[PostProcessTypesQueueIndex++];
+            if (!mod.created) continue;
+            if (!mod.typesPostProcessed)
+                scriptfiles.PostProcessModuleTypes(mod);
+            ResolveQueue.push(mod);
+        }
+        if (PostProcessTypesQueue.length !== 0) {
+            PostProcessTypesQueue = [];
+            PostProcessTypesQueueIndex = 0;
+        }
+    }
+}
 
 let ReceivingTypesTimeout : any = null;
 let SetTypeTimeout = false;
@@ -335,17 +386,20 @@ connection.onInitialize((_params): InitializeResult => {
     roots = scriptRoots(folders);
     connection.console.log("Workspace roots: " + roots.map(root => root.directory).join(", "));
 
-    let remaining = roots.length;
+    const discoveryPromises: Promise<void>[] = [];
     for (const {directory} of roots) {
-        const globOptions: IOptions = { cwd: directory, nodir: true, ignore: settings?.scriptIgnorePatterns || [] };
-        glob(scriptGlob, globOptions, (error, files) => {
-            if (error) connection.console.error(error.message);
-            for (const file of files ?? []) {
-                const module = moduleForUri(getFileUri(path.resolve(directory, file)));
-                if (module) LoadQueue.push(module);
-            }
-            if (--remaining === 0) TickQueues();
-        });
+        discoveryPromises.push(new Promise<void>((resolve) => {
+            const globOptions: IOptions = { cwd: directory, nodir: true, ignore: settings?.scriptIgnorePatterns || [] };
+            glob(scriptGlob, globOptions, (error, files) => {
+                if (error) connection.console.error(error.message);
+                for (const file of files ?? []) {
+                    if (!file.endsWith(suffix)) continue;
+                    const module = moduleForUri(getFileUri(path.resolve(directory, file)));
+                    if (module) LoadQueue.push(module);
+                }
+                resolve();
+            });
+        }));
         glob('.vscode/templates/*' + templateSuffix, { cwd: directory, nodir: true }, (error, files) => {
             if (!error) scriptlenses.LoadFileTemplates(files.filter(file => file.endsWith(templateSuffix))
                 .map(file => path.resolve(directory, file)));
@@ -354,13 +408,24 @@ connection.onInitialize((_params): InitializeResult => {
         if (options?.watchScripts && fs.existsSync(directory)) {
             try {
                 fs.watch(directory, { recursive: true, persistent: false }, (_, relative) => {
-                    if (!relative?.endsWith(suffix)) return;
+                    if (!relative || !relative.toLowerCase().endsWith(suffix)) return;
                     const file = path.resolve(directory, relative);
-                    updateFromDisk(getFileUri(file), fs.existsSync(file) ? FileChangeType.Changed : FileChangeType.Deleted);
+                    if (!relative.endsWith(suffix)) {
+                        const targetLower = file.toLowerCase();
+                        for (const mod of scriptfiles.GetAllLoadedModules()) {
+                            if (mod.filename.toLowerCase() === targetLower && !hasExactDiskCcsFile(mod.filename))
+                                updateFromDisk(mod.displayUri, FileChangeType.Deleted);
+                        }
+                        return;
+                    }
+                    updateFromDisk(getFileUri(file), hasExactDiskCcsFile(file) ? FileChangeType.Changed : FileChangeType.Deleted);
                 }).on('error', e => connection.console.error(e.message));
             } catch (error) { connection.console.error(String(error)); }
         }
     }
+    initialDiscoveryPromise = Promise.all(discoveryPromises).then(() => {
+        TickQueues();
+    });
 
     setTimeout(DetectUnrealConnectionTimeout, 20000)
 
@@ -642,7 +707,20 @@ connection.onDidChangeWatchedFiles(({ changes }) => {
 });
 
 function updateFromDisk(uri: string, type: FileChangeType) {
-    if (type === FileChangeType.Deleted) {
+    const file = URI.parse(uri).fsPath;
+    if (!file.endsWith(suffix)) {
+        if (file.toLowerCase().endsWith(suffix)) {
+            const targetLower = file.toLowerCase();
+            for (const mod of scriptfiles.GetAllLoadedModules()) {
+                if (mod.filename.toLowerCase() === targetLower && !hasExactDiskCcsFile(mod.filename)) {
+                    scriptfiles.RemoveModule(mod);
+                    scriptdiagnostics.ClearDiagnostics(mod.displayUri);
+                }
+            }
+        }
+        return;
+    }
+    if (type === FileChangeType.Deleted || !hasExactDiskCcsFile(file)) {
         const module = scriptfiles.GetModuleByUri(uri);
         if (!module) return;
         scriptfiles.RemoveModule(module);
@@ -675,7 +753,8 @@ function GetAndParseModule(uri : string) : scriptfiles.CCScriptModule
     return scriptModule;
 }
 
-connection.onCompletion((_textDocumentPosition: TextDocumentPositionParams): CompletionItem[] => {
+connection.onCompletion(async (_textDocumentPosition: TextDocumentPositionParams): Promise<CompletionItem[]> => {
+    await ensureInitialModulesReady(true);
     let scriptModule = GetAndParseModule(_textDocumentPosition.textDocument.uri);
     if (!scriptModule)
         return null;
@@ -694,7 +773,8 @@ connection.onCompletionResolve((item: CompletionItem): CompletionItem => {
         return item;
 });
 
-connection.onSignatureHelp((_textDocumentPosition: TextDocumentPositionParams): SignatureHelp => {
+connection.onSignatureHelp(async (_textDocumentPosition: TextDocumentPositionParams): Promise<SignatureHelp> => {
+    await ensureInitialModulesReady(true);
     let scriptModule = GetAndParseModule(_textDocumentPosition.textDocument.uri);
     if (!scriptModule)
         return null;
@@ -702,7 +782,8 @@ connection.onSignatureHelp((_textDocumentPosition: TextDocumentPositionParams): 
     return help;
 });
 
-connection.onDefinition((_textDocumentPosition: TextDocumentPositionParams): Definition | null => {
+connection.onDefinition(async (_textDocumentPosition: TextDocumentPositionParams): Promise<Definition | null> => {
+    await ensureInitialModulesReady(true);
     let scriptModule = GetAndParseModule(_textDocumentPosition.textDocument.uri);
     if (!scriptModule)
         return null;
@@ -714,7 +795,8 @@ connection.onDefinition((_textDocumentPosition: TextDocumentPositionParams): Def
     return definitions;
 });
 
-connection.onRequest("ccscript/cppSymbol", (params: TextDocumentPositionParams) => {
+connection.onRequest("ccscript/cppSymbol", async (params: TextDocumentPositionParams) => {
+    await ensureInitialModulesReady(true);
     const scriptModule = GetAndParseModule(params.textDocument.uri);
     if (!scriptModule || !scriptModule.resolved) return null;
     const symbol = scriptsymbols.GetCppSymbolInfo(scriptModule, params.position);
@@ -723,7 +805,8 @@ connection.onRequest("ccscript/cppSymbol", (params: TextDocumentPositionParams) 
 });
 
 // A single semantic pass and round trip for script and native navigation.
-connection.onRequest("ccscript/navigation", (params: TextDocumentPositionParams) => {
+connection.onRequest("ccscript/navigation", async (params: TextDocumentPositionParams) => {
+    await ensureInitialModulesReady(true);
     const scriptModule = GetAndParseModule(params.textDocument.uri);
     if (!scriptModule?.resolved) return null;
     const definitions = scriptsymbols.GetDefinition(scriptModule, params.position) || [];
@@ -733,11 +816,13 @@ connection.onRequest("ccscript/navigation", (params: TextDocumentPositionParams)
 });
 
 connection.onRequest("ccscript/nativeReferences", async (params: { names: string[], cppName: string }, token) => {
+    await ensureInitialModulesReady(true);
     if (LoadQueue.length) throw new ResponseError(-32801, "CCScript workspace is still loading");
     return FindNativeReferences(params.names, params.cppName, () => token.isCancellationRequested);
 });
 
-connection.onImplementation((_textDocumentPosition: TextDocumentPositionParams): Definition | null => {
+connection.onImplementation(async (_textDocumentPosition: TextDocumentPositionParams): Promise<Definition | null> => {
+    await ensureInitialModulesReady(true);
     let scriptModule = GetAndParseModule(_textDocumentPosition.textDocument.uri);
     if (!scriptModule)
         return null;
@@ -762,7 +847,8 @@ connection.onImplementation((_textDocumentPosition: TextDocumentPositionParams):
     return null;
 });
 
-connection.onHover((_textDocumentPosition: TextDocumentPositionParams): Hover => {
+connection.onHover(async (_textDocumentPosition: TextDocumentPositionParams): Promise<Hover> => {
+    await ensureInitialModulesReady(true);
     let scriptModule = GetAndParseModule(_textDocumentPosition.textDocument.uri);
     if (!scriptModule)
         return null;
@@ -771,14 +857,16 @@ connection.onHover((_textDocumentPosition: TextDocumentPositionParams): Hover =>
     return scriptsymbols.GetHover(scriptModule, _textDocumentPosition.position);
 });
 
-connection.onDocumentSymbol((_params : DocumentSymbolParams) : DocumentSymbol[] => {
+connection.onDocumentSymbol(async (_params : DocumentSymbolParams) : Promise<DocumentSymbol[]> => {
+    await ensureInitialModulesReady(true);
     let scriptModule = GetAndParseModule(_params.textDocument.uri);
     if (!scriptModule)
         return null;
     return scriptsymbols.DocumentSymbols(scriptModule);
 });
 
-connection.onWorkspaceSymbol((_params : WorkspaceSymbolParams) : WorkspaceSymbol[] => {
+connection.onWorkspaceSymbol(async (_params : WorkspaceSymbolParams) : Promise<WorkspaceSymbol[]> => {
+    await ensureInitialModulesReady(true);
     return scriptsymbols.WorkspaceSymbols(_params.query);
 });
 
@@ -786,8 +874,9 @@ connection.onWorkspaceSymbolResolve((symbol : WorkspaceSymbol) : WorkspaceSymbol
     return scriptsymbols.ResolveWorkspaceSymbol(symbol);
 });
 
-connection.onReferences(function (params : ReferenceParams) : Location[] | Thenable<Location[]>
+connection.onReferences(async function (params : ReferenceParams) : Promise<Location[]>
 {
+    await ensureInitialModulesReady(true);
     if (!CanResolveModules())
         return null;
     if (LoadQueue.length != 0)
@@ -798,7 +887,7 @@ connection.onReferences(function (params : ReferenceParams) : Location[] | Thena
     if (result && result.value)
         return result.value;
 
-    return new Promise((resolve, reject) => {
+    return new Promise<Location[]>((resolve, reject) => {
         let timerHandle = setInterval(MakeProgress, 1);
         function MakeProgress()
         {
@@ -812,8 +901,9 @@ connection.onReferences(function (params : ReferenceParams) : Location[] | Thena
     });
 });
 
-connection.onPrepareRename(function (params : PrepareRenameParams) : Range | ResponseError<void>
+connection.onPrepareRename(async function (params : PrepareRenameParams) : Promise<Range | ResponseError<void>>
 {
+    await ensureInitialModulesReady(true);
     if (!CanResolveModules())
         return null;
     if (LoadQueue.length != 0)
@@ -828,15 +918,16 @@ connection.onPrepareRename(function (params : PrepareRenameParams) : Range | Res
     return result;
 });
 
-connection.onRenameRequest(function (params : RenameParams) : WorkspaceEdit | Thenable<WorkspaceEdit>
+connection.onRenameRequest(async function (params : RenameParams) : Promise<WorkspaceEdit>
 {
+    await ensureInitialModulesReady(true);
     if (!CanResolveModules())
         return null;
     if (LoadQueue.length != 0)
         return null;
 
     let generator = scriptreferences.PerformRename(params.textDocument.uri, params.position, params.newName);
-    return new Promise((resolve, reject) => {
+    return new Promise<WorkspaceEdit>((resolve, reject) => {
         let timerHandle = setInterval(MakeProgress, 1);
         function MakeProgress()
         {
@@ -1052,8 +1143,13 @@ function moduleForUri(uri: string): scriptfiles.CCScriptModule | undefined {
     const parsed = URI.parse(uri);
     if (parsed.scheme !== 'file') return;
     const file = parsed.fsPath;
-    const name = moduleName(roots, file);
-    return name ? scriptfiles.GetOrCreateModule(name, file, uri) : undefined;
+    if (!file.endsWith(suffix)) return;
+    let name = moduleName(roots, file);
+    if (!name && roots.length === 0) name = 'Standalone.' + path.resolve(file);
+    if (!name) return;
+    const module = scriptfiles.GetOrCreateModule(name, file, uri);
+    module.ownerNamespace = ownerNamespace(roots, name);
+    return module;
 }
 
 connection.onRequest("ccscript/getAPI", (root : string) : any => {

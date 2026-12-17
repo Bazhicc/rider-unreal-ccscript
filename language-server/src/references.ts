@@ -100,14 +100,16 @@ export function* FindReferences(uri : string, position : Position, includeDeclar
         }
 
         // Update which modules to search in based on our parent
-        if (checkParent && checkParent.name != findSymbol.container_type)
+        const parentQualifiedName = checkParent ? checkParent.getQualifiedTypenameInNamespace(null) : findSymbol.container_type;
+        if (checkParent && parentQualifiedName != findSymbol.container_type)
         {
             if (checkParent.declaredModule)
                 considerModules = scriptfiles.GetModulesPotentiallyDependentOn(checkParent.declaredModule);
             else
                 considerModules = scriptfiles.GetAllLoadedModules();
         }
-        searchForTypes.add(checkParent.name);
+        if (parentQualifiedName)
+            searchForTypes.add(parentQualifiedName);
 
         // Types don't have a list of inherited types, so we need to recursively
         // search for types that have one of our search types as parent. Shouldn't take
@@ -118,8 +120,9 @@ export function* FindReferences(uri : string, position : Position, includeDeclar
             lastTypeCount = searchForTypes.size;
             for (let [_, searchType] of typedb.GetAllTypesById())
             {
-                if (searchType && searchForTypes.has(searchType.supertype))
-                    searchForTypes.add(searchType.name);
+                const superType = searchType?.getSuperType();
+                if (superType && searchForTypes.has(superType.getQualifiedTypenameInNamespace(null)))
+                    searchForTypes.add(searchType.getQualifiedTypenameInNamespace(null));
             }
         }
     }
@@ -269,7 +272,7 @@ export function PrepareRename(uri : string, position : Position) : Range | Respo
         {
             let namespace = typedb.LookupNamespace(null, findSymbol.symbol_name);
             // We can only edit typenames that are declared in a script file
-            if (namespace.getCppDeclaration())
+            if (!namespace || namespace.getCppDeclaration() || !namespace.getFirstScriptDeclaration())
                 return new ResponseError<void>(0, "Cannot rename symbols declared in C++");
         }
         break;
@@ -374,7 +377,7 @@ export function* PerformRename(uri : string, position : Position, baseReplaceWit
         case scriptfiles.CCScriptSymbolType.Namespace:
             let namespace = typedb.LookupNamespace(null, findSymbol.symbol_name);
             // We can only edit typenames that are declared in a script file
-            if (namespace.getCppDeclaration())
+            if (!namespace || namespace.getCppDeclaration() || !namespace.getFirstScriptDeclaration())
                 return edits;
         break;
         case scriptfiles.CCScriptSymbolType.MemberFunction:

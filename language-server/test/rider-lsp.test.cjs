@@ -781,3 +781,398 @@ test(`Rider stdio language features ${withUnreal ? 'with UE diagnostics' : 'with
         }
     }
 });
+
+function cleanupTempDir(folder) {
+    if (process.platform === 'win32') {
+        const literal = `'${folder.replaceAll("'", "''")}'`;
+        const run = command => execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', command]);
+        run(`if (Test-Path -LiteralPath ${literal}) { $target = Get-Item -LiteralPath ${literal}; if ($target.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Unexpected reparse point' }; if (Get-ChildItem -LiteralPath ${literal} -Recurse -Attributes ReparsePoint) { throw 'Unexpected nested reparse point' }; Remove-Item -LiteralPath ${literal} -Recurse -ErrorAction Stop }`);
+    } else {
+        rmSync(folder, { recursive: true, force: true });
+    }
+}
+
+async function startLspClient(initParams) {
+    const child = spawn(process.execPath, [resolve(__dirname, '../dist/server.js'), '--stdio'], { stdio: 'pipe' });
+    child.stdin.on('error', () => {});
+    let stderr = '';
+    child.stderr.on('data', data => { stderr += data; });
+    const pending = new Map();
+    const notifications = [];
+    const waiters = new Set();
+    let buffer = Buffer.alloc(0);
+    let nextId = 0;
+    child.stdout.on('data', chunk => {
+        buffer = Buffer.concat([buffer, chunk]);
+        while (true) {
+            const headerEnd = buffer.indexOf('\r\n\r\n');
+            if (headerEnd < 0) break;
+            const header = buffer.subarray(0, headerEnd).toString();
+            const length = Number(/Content-Length:\s*(\d+)/i.exec(header)?.[1]);
+            assert.ok(Number.isFinite(length), header);
+            if (buffer.length < headerEnd + 4 + length) break;
+            const message = JSON.parse(buffer.subarray(headerEnd + 4, headerEnd + 4 + length));
+            buffer = buffer.subarray(headerEnd + 4 + length);
+            if (message.id != null && pending.has(message.id)) {
+                pending.get(message.id)(message);
+                pending.delete(message.id);
+            } else if (message.method) {
+                notifications.push(message);
+                for (const notify of waiters) notify();
+            }
+        }
+    });
+    const send = message => {
+        const payload = Buffer.from(JSON.stringify({ jsonrpc: '2.0', ...message }));
+        child.stdin.write(`Content-Length: ${payload.length}\r\n\r\n`);
+        child.stdin.write(payload);
+    };
+    const requestRaw = (method, params) => new Promise((resolvePromise, reject) => {
+        const id = ++nextId;
+        const timer = setTimeout(() => reject(new Error(`${method} timed out; ${stderr}`)), 10000);
+        pending.set(id, msg => { clearTimeout(timer); resolvePromise(msg); });
+        send({ id, method, params });
+    });
+    const request = async (method, params) => {
+        const msg = await requestRaw(method, params);
+        assert.equal(msg.error, undefined, JSON.stringify(msg.error));
+        return msg.result;
+    };
+    const notification = (predicate, timeoutMs = 5000, label = '', fromIndex = 0) => {
+        const hit = notifications.slice(fromIndex).find(predicate);
+        if (hit) return Promise.resolve(hit);
+        return new Promise((resolvePromise, reject) => {
+            const timer = setTimeout(() => { waiters.delete(check); reject(new Error(`Notification timeout (${label}): received=${JSON.stringify(notifications.slice(fromIndex).map(n => n.method + (n.params?.uri ? ':' + n.params.diagnostics?.length : '')))}; ${stderr}`)); }, timeoutMs);
+            const check = () => {
+                const found = notifications.slice(fromIndex).find(predicate);
+                if (!found) return;
+                clearTimeout(timer);
+                waiters.delete(check);
+                resolvePromise(found);
+            };
+            waiters.add(check);
+        });
+    };
+    await request('initialize', initParams);
+    send({ method: 'initialized', params: {} });
+    return {
+        child, send, request, requestRaw, notification, notifications,
+        getStderr: () => stderr,
+        close: async () => {
+            if (child.exitCode === null) {
+                try {
+                    await request('shutdown', null);
+                    send({ method: 'exit' });
+                    await new Promise(resolvePromise => {
+                        const timer = setTimeout(() => { child.kill(); resolvePromise(); }, 2000);
+                        child.once('exit', () => { clearTimeout(timer); resolvePromise(); });
+                    });
+                } catch {
+                    child.kill();
+                    await new Promise(resolvePromise => child.once('exit', resolvePromise));
+                }
+            }
+        },
+    };
+}
+
+async function startMockUnrealServer() {
+    const sockets = new Set();
+    const server = createServer(socket => {
+        sockets.add(socket);
+        socket.on('error', () => {});
+        socket.on('close', () => sockets.delete(socket));
+    });
+    await new Promise(resolvePromise => server.listen(0, '127.0.0.1', resolvePromise));
+    const port = server.address().port;
+    const int = value => { const b = Buffer.alloc(4); b.writeInt32LE(value); return b; };
+    const str = value => { const b = Buffer.from(value + '\0', 'utf8'); return Buffer.concat([int(b.length), b]); };
+    return {
+        port,
+        sendDatabase: db => {
+            const body = str(JSON.stringify(db));
+            for (const s of sockets) {
+                s.write(Buffer.concat([int(body.length), Buffer.from([2]), body]));
+                s.write(Buffer.from([0, 0, 0, 0, 26]));
+            }
+        },
+        sendDiagnostics: (filePath, entries) => {
+            const chunks = [str(filePath.replaceAll('\\', '/')), int(entries.length)];
+            for (const [msg, line, isError] of entries) {
+                chunks.push(str(msg), int(line), int(1), int(isError ? 1 : 0), int(0));
+            }
+            const body = Buffer.concat(chunks);
+            for (const s of sockets) s.write(Buffer.concat([int(body.length), Buffer.from([0]), body]));
+        },
+        close: async () => {
+            for (const s of sockets) s.destroy();
+            if (server.listening) await new Promise(resolvePromise => server.close(resolvePromise));
+        },
+    };
+}
+
+const samePath = (a, b) => {
+    const norm = p => process.platform === 'win32' ? resolve(p).toLowerCase() : resolve(p);
+    return norm(a) === norm(b);
+};
+const uriMatchesFile = (uri, filePath) => {
+    try { return samePath(fileURLToPath(uri), filePath); } catch { return false; }
+};
+
+async function waitUntil(fn, timeoutMs = 5000) {
+    const start = Date.now();
+    while (true) {
+        const val = await fn();
+        if (val) return val;
+        if (Date.now() - start > timeoutMs) throw new Error('waitUntil timed out');
+        await new Promise(r => setTimeout(r, 50));
+    }
+}
+
+test('A1: standalone single .ccs file supports completion, definition, hover, and diagnostics without workspace folders', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'ccs-a1-'));
+    const unreal = await startMockUnrealServer();
+    try {
+        const file = join(folder, 'SoloScript.ccs');
+        const text = [
+            'int ComputeScore(int Base) { return Base + 42; }',
+            'class USoloActor {',
+            '    int Run() { return ComputeScore(7); }',
+            '}',
+        ].join('\n');
+        writeFileSync(file, text);
+        const client = await startLspClient({
+            processId: process.pid, rootUri: null, workspaceFolders: [], capabilities: {},
+            initializationOptions: { unrealCCScript: { unrealConnectionPort: unreal.port } },
+        });
+        try {
+            const uri = pathToFileURL(file).href;
+            client.send({ method: 'textDocument/didOpen', params: { textDocument: { uri, languageId: 'ccscript', version: 1, text } } });
+            const doc = { uri };
+            const def = await client.request('textDocument/definition', { textDocument: doc, position: { line: 2, character: text.split('\n')[2].indexOf('ComputeScore') + 2 } });
+            const target = Array.isArray(def) ? def[0] : def;
+            assert.equal(target?.range.start.line, 0);
+            const hover = await client.request('textDocument/hover', { textDocument: doc, position: { line: 2, character: text.split('\n')[2].indexOf('ComputeScore') + 2 } });
+            assert.ok(JSON.stringify(hover).includes('ComputeScore'));
+            const comp = await client.request('textDocument/completion', { textDocument: doc, position: { line: 2, character: text.split('\n')[2].indexOf('ComputeScore') + 4 } });
+            assert.ok(comp.some(item => item.label === 'ComputeScore'));
+
+            await client.notification(m => m.method === 'ccscript/unrealStatus' && m.params.state === 'loading', 5000, 'loading');
+            unreal.sendDatabase({ UObject: { properties: {}, methods: [] } });
+            await client.notification(m => m.method === 'ccscript/unrealStatus' && m.params.state === 'ready', 5000, 'ready');
+
+            const broken = text + '\nint badSoloFunc() { return 1; }';
+            const beforeBroken = client.notifications.length;
+            client.send({ method: 'textDocument/didChange', params: { textDocument: { uri, version: 2 }, contentChanges: [{ text: broken }] } });
+            const diag = await client.notification(m => m.method === 'textDocument/publishDiagnostics' && uriMatchesFile(m.params.uri, file) && m.params.diagnostics.length > 0, 5000, 'badSoloFunc', beforeBroken);
+            assert.ok(diag.params.diagnostics.some(d => d.message.includes('badSoloFunc')));
+            const beforeClear = client.notifications.length;
+            client.send({ method: 'textDocument/didChange', params: { textDocument: { uri, version: 3 }, contentChanges: [{ text }] } });
+            await client.notification(m => m.method === 'textDocument/publishDiagnostics' && uriMatchesFile(m.params.uri, file) && m.params.diagnostics.length === 0, 5000, 'clearBad', beforeClear);
+            const beforeUe = client.notifications.length;
+            unreal.sendDiagnostics(file, [['UE error: MissingSymbol', 4, true]]);
+            const ueDiag = await client.notification(m => m.method === 'textDocument/publishDiagnostics' && uriMatchesFile(m.params.uri, file) && m.params.diagnostics.some(d => d.message.includes('MissingSymbol')), 5000, 'ueDiag', beforeUe);
+            assert.ok(ueDiag);
+            const beforeUeClear = client.notifications.length;
+            unreal.sendDiagnostics(file, []);
+            await client.notification(m => m.method === 'textDocument/publishDiagnostics' && uriMatchesFile(m.params.uri, file) && m.params.diagnostics.length === 0, 5000, 'ueClear', beforeUeClear);
+        } finally {
+            await client.close();
+        }
+    } finally {
+        await unreal.close();
+        cleanupTempDir(folder);
+    }
+});
+
+test('A2 & A3: owner-rooted namespaces isolate colliding plugins and honor DefaultEngine.ini roots', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'ccs-a2a3-'));
+    try {
+        const ws = join(folder, 'Workspace');
+        const proj = join(ws, 'HostProj');
+        const uprojScript = join(proj, 'Script');
+        const alphaScript = join(proj, 'Plugins', 'CCTModuleAlpha', 'Script', 'Common');
+        const betaScript = join(proj, 'Plugins', 'CCTModuleBeta', 'Script', 'Common');
+        const funcScript = join(ws, 'UnrealEngine', 'Engine', 'Plugins', 'CCScriptUnreal', 'CCScriptTestFunc', 'Script', 'Tests');
+        const testsScript = join(ws, 'UnrealEngine', 'Engine', 'Plugins', 'CCScriptUnreal', 'CCScriptTests', 'Script', 'Probes');
+        for (const d of [join(proj, 'Config'), uprojScript, alphaScript, betaScript, funcScript, testsScript]) mkdirSync(d, { recursive: true });
+        writeFileSync(join(proj, 'HostProj.uproject'), JSON.stringify({ FileVersion: 3, Plugins: [{ Name: 'CCTModuleAlpha', Enabled: true }, { Name: 'CCTModuleBeta', Enabled: true }] }));
+        writeFileSync(join(proj, 'Config', 'DefaultEngine.ini'), '[/Script/CCScript.CCScriptSettings]\n+AdditionalScriptPlugins=CCScriptTestFunc\n');
+        writeFileSync(join(proj, 'Plugins', 'CCTModuleAlpha', 'CCTModuleAlpha.uplugin'), JSON.stringify({ FileVersion: 3, CanContainContent: true }));
+        writeFileSync(join(proj, 'Plugins', 'CCTModuleBeta', 'CCTModuleBeta.uplugin'), JSON.stringify({ FileVersion: 3, CanContainContent: true }));
+        writeFileSync(join(ws, 'UnrealEngine', 'Engine', 'Plugins', 'CCScriptUnreal', 'CCScriptTestFunc', 'CCScriptTestFunc.uplugin'), JSON.stringify({ FileVersion: 3, EnabledByDefault: true }));
+        writeFileSync(join(ws, 'UnrealEngine', 'Engine', 'Plugins', 'CCScriptUnreal', 'CCScriptTests', 'CCScriptTests.uplugin'), JSON.stringify({ FileVersion: 3, EnabledByDefault: true, CanContainContent: false }));
+
+        const alphaFile = join(alphaScript, 'Shared.ccs');
+        const betaFile = join(betaScript, 'Shared.ccs');
+        const hostFile = join(uprojScript, 'TestPluginModules.ccs');
+        const funcFile = join(funcScript, 'TestCalls.ccs');
+        const ignoredTestsFile = join(testsScript, 'ExcludedProbe.ccs');
+
+        const alphaText = [
+            'namespace Metrics {',
+            '    int Base() { return 19; }',
+            '}',
+            'int Value() { return 101; }',
+            'class UPluginAlphaItem : public UObject {',
+            '    int GetAlphaTag() { return 7; }',
+            '}',
+        ].join('\n');
+        const betaText = [
+            'int Value() { return 202; }',
+            'class UPluginBetaItem : public CCTModuleAlpha::UPluginAlphaItem {',
+            '    int GetBetaTag() { return GetAlphaTag() + 1; }',
+            '}',
+        ].join('\n');
+        const hostText = [
+            'int RunChecks() {',
+            '    int a = CCTModuleAlpha::Value();',
+            '    int b = CCTModuleBeta::Value();',
+            '    int m = CCTModuleAlpha::Metrics::Base();',
+            '    return a + b + m;',
+            '}',
+        ].join('\n');
+        writeFileSync(alphaFile, alphaText);
+        writeFileSync(betaFile, betaText);
+        writeFileSync(hostFile, hostText);
+        writeFileSync(funcFile, 'int FuncModuleHelper() { return 33; }\n');
+        writeFileSync(ignoredTestsFile, 'int ExcludedTestProbeSymbol() { return 99; }\n');
+
+        const { scriptRoots } = loadShared('scripts');
+        const discovered = scriptRoots([uprojScript]);
+        assert.ok(discovered.some(r => r.namespace === 'CCScriptTestFunc'), JSON.stringify(discovered));
+        assert.ok(!discovered.some(r => r.namespace === 'CCScriptTests'), JSON.stringify(discovered));
+
+        const client = await startLspClient({
+            processId: process.pid,
+            rootUri: pathToFileURL(uprojScript).href,
+            workspaceFolders: [{ uri: pathToFileURL(uprojScript).href, name: 'Script' }],
+            capabilities: {},
+        });
+        try {
+            const rootsNote = await client.notification(m => m.method === 'ccscript/scriptRoots');
+            assert.ok(rootsNote.params.roots.some(r => r.namespace === 'CCScriptTestFunc'));
+            assert.ok(!rootsNote.params.roots.some(r => r.namespace === 'CCScriptTests'));
+
+            const hostUri = pathToFileURL(hostFile).href;
+            client.send({ method: 'textDocument/didOpen', params: { textDocument: { uri: hostUri, languageId: 'ccscript', version: 1, text: hostText } } });
+            const alphaUri = pathToFileURL(alphaFile).href;
+            const betaUri = pathToFileURL(betaFile).href;
+            const norm = u => process.platform === 'win32' ? u.toLowerCase() : u;
+
+            const hostLines = hostText.split('\n');
+            const defAlpha = await client.request('textDocument/definition', { textDocument: { uri: hostUri }, position: { line: 1, character: hostLines[1].indexOf('Value') + 1 } });
+            assert.equal(norm((Array.isArray(defAlpha) ? defAlpha[0] : defAlpha)?.uri), norm(alphaUri));
+            const defBeta = await client.request('textDocument/definition', { textDocument: { uri: hostUri }, position: { line: 2, character: hostLines[2].indexOf('Value') + 1 } });
+            assert.equal(norm((Array.isArray(defBeta) ? defBeta[0] : defBeta)?.uri), norm(betaUri));
+            const defBase = await client.request('textDocument/definition', { textDocument: { uri: hostUri }, position: { line: 3, character: hostLines[3].indexOf('Base') + 1 } });
+            assert.equal(norm((Array.isArray(defBase) ? defBase[0] : defBase)?.uri), norm(alphaUri));
+            assert.equal((Array.isArray(defBase) ? defBase[0] : defBase)?.range.start.line, 1);
+
+            const nsComp = await client.request('textDocument/completion', { textDocument: { uri: hostUri }, position: { line: 1, character: hostLines[1].indexOf('Value') } });
+            assert.ok(nsComp.some(c => c.label === 'Value'));
+            assert.ok(nsComp.some(c => c.label === 'Metrics'));
+
+            client.send({ method: 'textDocument/didOpen', params: { textDocument: { uri: betaUri, languageId: 'ccscript', version: 1, text: betaText } } });
+            const betaLines = betaText.split('\n');
+            const defInherit = await client.request('textDocument/definition', { textDocument: { uri: betaUri }, position: { line: 2, character: betaLines[2].indexOf('GetAlphaTag') + 2 } });
+            assert.equal(norm((Array.isArray(defInherit) ? defInherit[0] : defInherit)?.uri), norm(alphaUri));
+            assert.equal((Array.isArray(defInherit) ? defInherit[0] : defInherit)?.range.start.line, 5);
+
+            const betaRefs = await client.request('textDocument/references', { textDocument: { uri: betaUri }, position: { line: 0, character: 5 }, context: { includeDeclaration: false } });
+            assert.equal(betaRefs.length, 1, JSON.stringify(betaRefs));
+            assert.equal(norm(betaRefs[0].uri), norm(hostUri));
+            assert.equal(betaRefs[0].range.start.line, 2);
+
+            const betaRename = await client.request('textDocument/rename', { textDocument: { uri: betaUri }, position: { line: 0, character: 5 }, newName: 'BetaRenamedValue' });
+            const renameFor = f => Object.entries(betaRename.changes).find(([u]) => uriMatchesFile(u, f))?.[1];
+            assert.equal(renameFor(alphaFile), undefined, 'Renaming Beta::Value must not edit Alpha');
+            assert.ok(renameFor(betaFile)?.length >= 1, 'Renaming Beta::Value must edit Beta declaration');
+            assert.equal(renameFor(hostFile)?.[0].range.start.line, 2);
+
+            const prepImplicitNs = await client.requestRaw('textDocument/prepareRename', { textDocument: { uri: hostUri }, position: { line: 1, character: hostLines[1].indexOf('CCTModuleAlpha') + 2 } });
+            assert.ok(prepImplicitNs.error, 'Implicit owner namespace must reject rename');
+
+            const funcSym = await client.request('workspace/symbol', { query: 'FuncModuleHelper' });
+            assert.ok(funcSym.some(s => s.name === 'CCScriptTestFunc::FuncModuleHelper()'), JSON.stringify(funcSym));
+            const testProbeSym = await client.request('workspace/symbol', { query: 'ExcludedTestProbeSymbol' });
+            assert.equal(testProbeSym.length, 0);
+        } finally {
+            await client.close();
+        }
+    } finally {
+        cleanupTempDir(folder);
+    }
+});
+
+test('A4, A5 & A6: watchScripts lifecycle, exact .ccs casing/non-.ccs exclusion, and CJK/space diagnostics', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'ccs-a4a6-'));
+    const unreal = await startMockUnrealServer();
+    try {
+        const script = join(folder, 'GameProj', 'Script');
+        const cjkDir = join(script, '测试目录');
+        mkdirSync(cjkDir, { recursive: true });
+        writeFileSync(join(folder, 'GameProj', 'GameProj.uproject'), JSON.stringify({ FileVersion: 3 }));
+        const mainFile = join(script, 'Main.ccs');
+        const ignoredAs = join(script, 'Legacy.as');
+        const ignoredUpper = join(script, 'Upper.CCS');
+        const ignoredV2 = join(script, 'Draft.ccs.v2');
+        const cjkFile = join(cjkDir, '带空格 文件.ccs');
+
+        writeFileSync(mainFile, 'int MainEntry() { return 1; }\n');
+        writeFileSync(ignoredAs, 'int IgnoredAsSymbol() { return 1; }\n');
+        writeFileSync(ignoredUpper, 'int IgnoredUpperSymbol() { return 1; }\n');
+        writeFileSync(ignoredV2, 'int IgnoredV2Symbol() { return 1; }\n');
+        writeFileSync(cjkFile, 'class badCjkType {}\nint CjkBroken() { return 1; }\n');
+
+        const client = await startLspClient({
+            processId: process.pid,
+            rootUri: pathToFileURL(script).href,
+            workspaceFolders: [{ uri: pathToFileURL(script).href, name: 'Script' }],
+            initializationOptions: { watchScripts: true, unrealCCScript: { unrealConnectionPort: unreal.port } },
+            capabilities: {},
+        });
+        try {
+            await client.notification(m => m.method === 'ccscript/unrealStatus' && m.params.state === 'loading');
+            unreal.sendDatabase({ UObject: { properties: {}, methods: [] } });
+            await client.notification(m => m.method === 'ccscript/unrealStatus' && m.params.state === 'ready');
+
+            const badDiag = await client.notification(m => m.method === 'textDocument/publishDiagnostics' && uriMatchesFile(m.params.uri, cjkFile) && m.params.diagnostics.length > 0);
+            assert.ok(badDiag.params.diagnostics.some(d => d.message.includes('badCjkType')));
+            unreal.sendDiagnostics(cjkFile, [['UE error on CJK path', 1, true]]);
+            const ueDiag = await client.notification(m => m.method === 'textDocument/publishDiagnostics' && uriMatchesFile(m.params.uri, cjkFile) && m.params.diagnostics.some(d => d.message === 'UE error on CJK path'));
+            assert.ok(ueDiag);
+            unreal.sendDiagnostics(cjkFile, []);
+            writeFileSync(cjkFile, 'class UCjkFixed {}\nint CjkFixed() { return 7; }\n');
+            await client.notification(m => m.method === 'textDocument/publishDiagnostics' && uriMatchesFile(m.params.uri, cjkFile) && m.params.diagnostics.length === 0);
+
+            for (const ignored of ['IgnoredAsSymbol', 'IgnoredUpperSymbol', 'IgnoredV2Symbol']) {
+                const res = await client.request('workspace/symbol', { query: ignored });
+                assert.equal(res.length, 0, ignored);
+            }
+
+            const dynFile = join(script, 'DynamicAdded.ccs');
+            writeFileSync(dynFile, 'int DynamicAlphaSym() { return 5; }\n');
+            await waitUntil(async () => (await client.request('workspace/symbol', { query: 'DynamicAlphaSym' })).some(s => s.name === 'GameProj::DynamicAlphaSym()'));
+
+            writeFileSync(dynFile, 'int DynamicBetaSym() { return 6; }\n');
+            await waitUntil(async () => (await client.request('workspace/symbol', { query: 'DynamicBetaSym' })).some(s => s.name === 'GameProj::DynamicBetaSym()'));
+            assert.equal((await client.request('workspace/symbol', { query: 'DynamicAlphaSym' })).length, 0);
+
+            const upperRenamed = join(script, 'DynamicAdded.CCS');
+            require('node:fs').renameSync(dynFile, upperRenamed);
+            await waitUntil(async () => (await client.request('workspace/symbol', { query: 'DynamicBetaSym' })).length === 0);
+
+            const delFile = join(script, 'DynamicDelete.ccs');
+            writeFileSync(delFile, 'int DynamicDeleteSym() { return 9; }\n');
+            await waitUntil(async () => (await client.request('workspace/symbol', { query: 'DynamicDeleteSym' })).some(s => s.name === 'GameProj::DynamicDeleteSym()'));
+            require('node:fs').unlinkSync(delFile);
+            await waitUntil(async () => (await client.request('workspace/symbol', { query: 'DynamicDeleteSym' })).length === 0);
+        } finally {
+            await client.close();
+        }
+    } finally {
+        await unreal.close();
+        cleanupTempDir(folder);
+    }
+});

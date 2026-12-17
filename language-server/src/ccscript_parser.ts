@@ -68,6 +68,7 @@ export class CCScriptModule
 {
     created : boolean = false;
     modulename : string;
+    ownerNamespace : string = "";
     filename : string;
     uri : string;
     displayUri : string;
@@ -310,12 +311,25 @@ export class CCScriptModule
 
     markDependencyIdentifier(identifier : string)
     {
-        let moduleList = PreParsedIdentifiersInModules.get(identifier);
-        if (!moduleList)
-            return;
+        const candidates = new Set<string>([identifier]);
+        if (identifier.indexOf("::") != -1)
+        {
+            const parts = identifier.split("::").filter(Boolean);
+            if (parts.length > 0)
+            {
+                candidates.add(parts[0]);
+                candidates.add(parts[parts.length - 1]);
+            }
+        }
+        for (const candidate of candidates)
+        {
+            let moduleList = PreParsedIdentifiersInModules.get(candidate);
+            if (!moduleList)
+                continue;
 
-        for (let dependency of moduleList)
-            this.moduleDependencies.add(dependency);
+            for (let dependency of moduleList)
+                this.moduleDependencies.add(dependency);
+        }
     }
 
     onResolved(callback : any)
@@ -958,7 +972,9 @@ function EnsureTypeHierarchyFullyParsed(dbtype : typedb.DBType) : boolean
         else
         {
             // Super module not parsed yet? Check the preparse lookup
-            let potentialModules = PreParsedIdentifiersInModules.get(superTypeName);
+            const shortSuper = superTypeName.indexOf("::") != -1 ? superTypeName.split("::").pop() : null;
+            let potentialModules = PreParsedIdentifiersInModules.get(superTypeName)
+                || (shortSuper ? PreParsedIdentifiersInModules.get(shortSuper) : null);
             if (potentialModules)
             {
                 // Parse all modules that might contain the superclass
@@ -1209,11 +1225,30 @@ function LoadModule(module : CCScriptModule)
 }
 
 // Use regex to lift out types, namespaces and global functions so resolve can find them later
-let re_preparse_type = /\s*(class|struct|namespace|enum)\s+([A-Za-z0-9_]+)(\s*:\s*([A-Za-z0-9_]+))?\s*\{/g;
+let re_preparse_type = /(?:^|[\r\n;{])\s*(?:UCLASS\([^)]*\)\s*|USTRUCT\([^)]*\)\s*|UENUM\([^)]*\)\s*)?(class|struct|namespace|enum(?:\s+class)?)\s+([A-Za-z0-9_]+)(?:\s*:[^{;]*)?\s*\{/g;
 let re_preparse_function = /(\n|^)[ \t]*((mixin|delegate|event)[ \t]+)?((const[ \t]+)?([A-Za-z_0-9]+(\<[A-Za-z0-9_]+(,\s*[A-Za-z0-9_]+)*\>)?)([ \t]*&)?)[\t ]+([A-Za-z0-9_]+)\(((.|\n|\r)*?)\)/g;
 function PreParseTypes(module : CCScriptModule)
 {
     module.preParsedIdentifiers = [];
+    const registerIdentifier = (identifier : string) =>
+    {
+        if (!identifier)
+            return;
+        module.preParsedIdentifiers.push(identifier);
+        let list = PreParsedIdentifiersInModules.get(identifier);
+        if (!list)
+        {
+            list = new Set<CCScriptModule>();
+            PreParsedIdentifiersInModules.set(identifier, list);
+        }
+        list.add(module);
+    };
+    if (module.ownerNamespace)
+    {
+        registerIdentifier(module.ownerNamespace);
+        for (const part of module.ownerNamespace.split("::").filter(Boolean))
+            registerIdentifier(part);
+    }
 
     re_preparse_type.lastIndex = 0;
     while (true)
@@ -1222,17 +1257,7 @@ function PreParseTypes(module : CCScriptModule)
         if (!match)
             break;
 
-        let identifier = match[2];
-        module.preParsedIdentifiers.push(identifier);
-
-        let list = PreParsedIdentifiersInModules.get(identifier);
-        if (!list)
-        {
-            list = new Set<CCScriptModule>()
-            PreParsedIdentifiersInModules.set(identifier, list);
-        }
-
-        list.add(module);
+        registerIdentifier(match[2]);
     }
 
     re_preparse_function.lastIndex = 0;
@@ -1242,17 +1267,43 @@ function PreParseTypes(module : CCScriptModule)
         if (!match)
             break;
 
-        let identifier = match[10];
-        module.preParsedIdentifiers.push(identifier);
+        registerIdentifier(match[10]);
+    }
+}
 
-        let list = PreParsedIdentifiersInModules.get(identifier);
-        if (!list)
+export function EnsureModulesForIdentifierParsed(identifier : string)
+{
+    if (!identifier)
+        return;
+    const clean = identifier.split("::").filter(Boolean)[0] || identifier;
+    const targets = new Set<CCScriptModule>();
+    for (const key of [identifier, clean])
+    {
+        const set = PreParsedIdentifiersInModules.get(key);
+        if (set)
         {
-            list = new Set<CCScriptModule>()
-            PreParsedIdentifiersInModules.set(identifier, list);
+            for (const mod of set)
+                targets.add(mod);
         }
-
-        list.add(module);
+    }
+    if (targets.size == 0 && clean.length >= 2)
+    {
+        const lower = clean.toLowerCase();
+        for (const [key, set] of PreParsedIdentifiersInModules)
+        {
+            if (key.toLowerCase().startsWith(lower))
+            {
+                for (const mod of set)
+                    targets.add(mod);
+            }
+        }
+    }
+    for (const mod of targets)
+    {
+        if (!mod.parsed)
+            LoadAndParseModule(mod);
+        if (mod.parsed && !mod.typesPostProcessed)
+            PostProcessModuleTypes(mod);
     }
 }
 
@@ -1417,10 +1468,6 @@ function ClearModule(module : CCScriptModule)
 {
     if (module.parsed)
     {
-        // Remove symbols from old namespaces
-        for (let ns of module.namespaces)
-            typedb.RemoveNamespaceDeclaration(ns, module.modulename);
-
         // Remove symbols from old globals
         for (let sym of module.globalSymbols)
             sym.namespace.removeSymbol(sym);
@@ -1428,6 +1475,10 @@ function ClearModule(module : CCScriptModule)
         // Remove types declared in this file
         for (let type of module.types)
             typedb.RemoveTypeFromDatabase(type);
+
+        // Remove namespace declarations from innermost to outermost
+        for (let i = module.namespaces.length - 1; i >= 0; --i)
+            typedb.RemoveNamespaceDeclaration(module.namespaces[i], module.modulename);
 
         // Remove literal assets declared in this file
         for (let asset of module.literalAssets)
@@ -1852,7 +1903,30 @@ function ExtendScopeToStatement(scope : CCScriptScope, statement : CCScriptState
 
 function GenerateTypeInformation(scope : CCScriptScope)
 {
-    scope.resolvedNamespace = scope.parentscope ? scope.parentscope.resolvedNamespace : typedb.GetRootNamespace();
+    if (scope.parentscope)
+    {
+        scope.resolvedNamespace = scope.parentscope.resolvedNamespace;
+    }
+    else
+    {
+        let ownerNs = typedb.GetRootNamespace();
+        if (scope.module?.ownerNamespace)
+        {
+            for (const part of scope.module.ownerNamespace.split("::").filter(Boolean))
+            {
+                const decl = new typedb.DBNamespaceDeclaration();
+                decl.declaredModule = scope.module.modulename;
+                decl.declaredOffset = -1;
+                decl.declaredOffsetEnd = -1;
+                decl.scopeOffsetStart = -1;
+                decl.scopeOffsetEnd = -1;
+                decl.isNestedParent = true;
+                ownerNs = typedb.DeclareNamespace(ownerNs, part, decl);
+                scope.module.namespaces.push(ownerNs);
+            }
+        }
+        scope.resolvedNamespace = ownerNs;
+    }
     if (scope.previous && scope.previous instanceof CCScriptStatement && scope.previous.ast)
     {
         // Class definition in global scope
@@ -2603,7 +2677,7 @@ function AddIdentifierSymbol(scope : CCScriptScope, statement : CCScriptStatemen
     symbol.start = node.start + statement.start_offset;
     symbol.end = node.end + statement.start_offset;
     if (container_type instanceof typedb.DBType)
-        symbol.container_type = container_type.name;
+        symbol.container_type = container_type.getQualifiedTypenameInNamespace(null);
     else
         symbol.container_type = container_type;
     symbol.symbol_name = symbol_name;
@@ -2666,7 +2740,9 @@ function AddTypenameSymbol(scope : CCScriptScope, statement : CCScriptStatement,
         }
         else
         {
-            baseSymbol = AddIdentifierSymbol(scope, statement, node.basetype, CCScriptSymbolType.TemplateBaseType, null, node.basetype.value);
+            const baseType = typedb.LookupType(scope.getNamespace(), node.basetype.value);
+            baseSymbol = AddIdentifierSymbol(scope, statement, node.basetype, CCScriptSymbolType.TemplateBaseType, null,
+                baseType ? baseType.getQualifiedTypenameInNamespace(null) : node.basetype.value);
         }
 
         for (let child of node.subtypes)
@@ -2734,17 +2810,18 @@ function AddTypenameSymbol(scope : CCScriptScope, statement : CCScriptStatement,
                     symbol.end = node.name.end + statement.start_offset;
                     symbol.type = CCScriptSymbolType.Typename;
                     symbol.container_type = null;
-                    symbol.symbol_name = node.name.value.substring(prevNamespaceIndex);
+                    symbol.symbol_name = exists instanceof typedb.DBType
+                        ? exists.getQualifiedTypenameInNamespace(null)
+                        : node.name.value.substring(prevNamespaceIndex);
                     scope.module.semanticSymbols.push(symbol);
                 }
             }
             else
             {
-                let addSymbol = AddIdentifierSymbol(scope, statement, node.name, CCScriptSymbolType.Typename, null, node.name.value);
+                let addSymbol = AddIdentifierSymbol(scope, statement, node.name, CCScriptSymbolType.Typename, null,
+                    exists instanceof typedb.DBType ? exists.getQualifiedTypenameInNamespace(null) : node.name.value);
                 if (exists instanceof typedb.DBType)
                 {
-                    if (exists.isEnum)
-                        addSymbol.symbol_name = exists.name;
                     scope.module.markDependencyType(exists);
                 }
                 return addSymbol;
@@ -2773,7 +2850,7 @@ function AddAccessSpecifierSymbol(scope : CCScriptScope, statement : CCScriptSta
     }
     else
     {
-        return AddIdentifierSymbol(scope, statement, node, CCScriptSymbolType.AccessSpecifier, dbtype.name, node.value);
+        return AddIdentifierSymbol(scope, statement, node, CCScriptSymbolType.AccessSpecifier, dbtype, node.value);
     }
 }
 
@@ -2789,7 +2866,7 @@ function UpdateAutoTypenameSymbol(symbol : CCScriptSemanticSymbol, expressionTyp
     if (expressionType instanceof typedb.DBType)
     {
         symbol.container_type = null;
-        symbol.symbol_name = expressionType.name;
+        symbol.symbol_name = expressionType.getQualifiedTypenameInNamespace(null);
     }
     else if(expressionType instanceof typedb.DBProperty)
     {
@@ -4043,7 +4120,7 @@ function DetectNodeSymbols(scope : CCScriptScope, statement : CCScriptStatement,
                     if (shadowedType && (namespace || shadowedType.isEnum))
                     {
                         scope.module.markDependencyType(shadowedType);
-                        addedSymbol.symbol_name = shadowedType.name;
+                        addedSymbol.symbol_name = shadowedType.getQualifiedTypenameInNamespace(null);
                         addedSymbol.type = CCScriptSymbolType.Typename;
                     }
                     else if (namespace)
@@ -4054,7 +4131,7 @@ function DetectNodeSymbols(scope : CCScriptScope, statement : CCScriptStatement,
                     else if (parentType)
                     {
                         scope.module.markDependencyType(parentType);
-                        addedSymbol.symbol_name = parentType.name;
+                        addedSymbol.symbol_name = parentType.getQualifiedTypenameInNamespace(null);
                         addedSymbol.type = CCScriptSymbolType.Typename;
                     }
                 }
@@ -4151,7 +4228,7 @@ function DetectNodeSymbols(scope : CCScriptScope, statement : CCScriptStatement,
                             if (shadowedType)
                             {
                                 scope.module.markDependencyType(shadowedType);
-                                addedSymbol.symbol_name = shadowedType.name;
+                                addedSymbol.symbol_name = shadowedType.getQualifiedTypenameInNamespace(null);
                                 addedSymbol.type = CCScriptSymbolType.Typename;
                             }
                             else
@@ -4165,14 +4242,14 @@ function DetectNodeSymbols(scope : CCScriptScope, statement : CCScriptStatement,
                             let enumType = typedb.LookupType(prevNamespace, identifierNodes[i].value);
                             if (enumType && enumType.isEnum)
                             {
-                                AddIdentifierSymbol(scope, statement, identifierNodes[i], CCScriptSymbolType.Typename, null, enumType.name);
+                                AddIdentifierSymbol(scope, statement, identifierNodes[i], CCScriptSymbolType.Typename, null, enumType.getQualifiedTypenameInNamespace(null));
 
                                 let enumValueNode = identifierNodes[i+1];
                                 if (enumValueNode)
                                 {
                                     let value = enumType.findFirstSymbol(enumValueNode.value, typedb.DBAllowSymbol.Properties);
                                     if (value)
-                                        AddIdentifierSymbol(scope, statement, enumValueNode, CCScriptSymbolType.MemberVariable, enumType.name, value.name);
+                                        AddIdentifierSymbol(scope, statement, enumValueNode, CCScriptSymbolType.MemberVariable, enumType, value.name);
                                     else
                                         AddUnknownSymbol(scope, statement, enumValueNode, false);
 
@@ -4188,6 +4265,7 @@ function DetectNodeSymbols(scope : CCScriptScope, statement : CCScriptStatement,
                             }
 
                             AddUnknownSymbol(scope, statement, identifierNodes[i], false);
+                            scope.module.markDependencyIdentifier(identifierNodes[i].value);
                         }
                     }
                 }
@@ -4196,6 +4274,7 @@ function DetectNodeSymbols(scope : CCScriptScope, statement : CCScriptStatement,
                 if (!namespace)
                 {
                     AddUnknownSymbol(scope, statement, node.children[1], false);
+                    scope.module.markDependencyIdentifier(qualifiedNamespace);
                     return null;
                 }
                 else if (node.children[1])
@@ -4222,7 +4301,7 @@ function DetectNodeSymbols(scope : CCScriptScope, statement : CCScriptStatement,
                 if (refType && refType.isEnum)
                 {
                     left_type = refType;
-                    AddIdentifierSymbol(scope, statement, node.children[0], CCScriptSymbolType.Typename, null, refType.name);
+                    AddIdentifierSymbol(scope, statement, node.children[0], CCScriptSymbolType.Typename, null, refType.getQualifiedTypenameInNamespace(null));
                     scope.module.markDependencyType(refType);
                 }
                 else if (refType)
@@ -4237,7 +4316,7 @@ function DetectNodeSymbols(scope : CCScriptScope, statement : CCScriptStatement,
                         left_symbol = null;
                     left_type = refType;
 
-                    AddIdentifierSymbol(scope, statement, node.children[0], CCScriptSymbolType.Typename, null, refType.name);
+                    AddIdentifierSymbol(scope, statement, node.children[0], CCScriptSymbolType.Typename, null, refType.getQualifiedTypenameInNamespace(null));
 
                     // If this is a delegate constructor call, mark it for later diagnostics
                     if (left_type.isDelegate && node.children[1])
@@ -4500,8 +4579,9 @@ function DetectNodeSymbols(scope : CCScriptScope, statement : CCScriptStatement,
             // Add the function name
             if (node.name)
             {
-                let insideType = scope.dbtype ? scope.dbtype.name : null;
+                let insideType : typedb.DBType | string = scope.dbtype ? scope.dbtype : null;
                 let symType = scope.dbtype ? CCScriptSymbolType.MemberFunction : CCScriptSymbolType.GlobalFunction;
+                let symName = node.name.value;
                 if (!insideType)
                     insideType = scope.getNamespace().getQualifiedNamespace();
 
@@ -4509,9 +4589,11 @@ function DetectNodeSymbols(scope : CCScriptScope, statement : CCScriptStatement,
                 {
                     insideType = null;
                     symType = CCScriptSymbolType.Typename;
+                    if (scope.parentscope && scope.parentscope.dbtype)
+                        symName = scope.parentscope.dbtype.getQualifiedTypenameInNamespace(null);
                 }
 
-                AddDeclarationSymbol(scope, statement, node.name, symType, insideType, node.name.value);
+                AddDeclarationSymbol(scope, statement, node.name, symType, insideType, symName);
             }
 
             // Add symbols for all parameters of the function
@@ -4537,11 +4619,14 @@ function DetectNodeSymbols(scope : CCScriptScope, statement : CCScriptStatement,
             // Add the symbol for the type's name
             if (node.name)
             {
+                let symName = (scope.parentscope && scope.parentscope.dbtype)
+                    ? scope.parentscope.dbtype.getQualifiedTypenameInNamespace(null)
+                    : node.name.value.substr(1);
                 AddDeclarationSymbol(scope, statement, {
                     value: node.name.value.substr(1),
                     start: node.name.start + 1,
                     end: node.name.end,
-                }, CCScriptSymbolType.Typename, null, node.name.value.substr(1));
+                }, CCScriptSymbolType.Typename, null, symName);
             }
         }
         break;
@@ -4559,7 +4644,10 @@ function DetectNodeSymbols(scope : CCScriptScope, statement : CCScriptStatement,
 
                 // Add the delegate name
                 if (signature.name)
-                    AddDeclarationSymbol(scope, statement, signature.name, CCScriptSymbolType.Typename, null, signature.name.value);
+                {
+                    let declType = typedb.LookupType(scope.getNamespace(), signature.name.value);
+                    AddDeclarationSymbol(scope, statement, signature.name, CCScriptSymbolType.Typename, null, declType ? declType.getQualifiedTypenameInNamespace(null) : signature.name.value);
+                }
 
                 // Add symbols for all parameters of the function
                 if (signature.parameters)
@@ -4648,7 +4736,7 @@ function DetectNodeSymbols(scope : CCScriptScope, statement : CCScriptStatement,
             // Add the name of the variable
             if (node.name)
             {
-                let insideType = scope.dbtype ? scope.dbtype.name : null;
+                let insideType : typedb.DBType | string = scope.dbtype ? scope.dbtype : null;
                 let symType = CCScriptSymbolType.LocalVariable;
 
                 if (scope.dbtype && scope.scopetype == CCScriptScopeType.Class)
@@ -4718,7 +4806,7 @@ function DetectNodeSymbols(scope : CCScriptScope, statement : CCScriptStatement,
             // Add symbol for the name
             if (node.name)
             {
-                let insideType = scope.dbtype ? scope.dbtype.name : null;
+                let insideType : typedb.DBType | string = scope.dbtype ? scope.dbtype : null;
                 let symType = CCScriptSymbolType.AccessSpecifier;
                 AddDeclarationSymbol(scope, statement, node.name, symType, insideType, node.name.value, true);
             }
@@ -4739,7 +4827,7 @@ function DetectNodeSymbols(scope : CCScriptScope, statement : CCScriptStatement,
                     let specType = typedb.LookupType(scope.getNamespace(), cls.className.value);
                     if (specType)
                     {
-                        AddIdentifierSymbol(scope, statement, cls.className, CCScriptSymbolType.Typename, null, cls.className.value);
+                        AddIdentifierSymbol(scope, statement, cls.className, CCScriptSymbolType.Typename, null, specType.getQualifiedTypenameInNamespace(null));
                     }
                     else
                     {
@@ -4850,7 +4938,8 @@ function DetectNodeSymbols(scope : CCScriptScope, statement : CCScriptStatement,
         case node_types.ClassDefinition:
         {
             // Add the typename of the class itself
-            AddDeclarationSymbol(scope, statement, node.name, CCScriptSymbolType.Typename, null, node.name.value);
+            let classType = typedb.LookupType(scope.getNamespace(), node.name.value);
+            AddDeclarationSymbol(scope, statement, node.name, CCScriptSymbolType.Typename, null, classType ? classType.getQualifiedTypenameInNamespace(null) : node.name.value);
 
             // If we specified a super type, add the symbol for that too
             if (node.superclass)
@@ -4858,7 +4947,36 @@ function DetectNodeSymbols(scope : CCScriptScope, statement : CCScriptStatement,
                 let superType = typedb.LookupType(scope.getNamespace(), node.superclass.value);
                 if (superType)
                 {
-                    AddIdentifierSymbol(scope, statement, node.superclass, CCScriptSymbolType.Typename, null, node.superclass.value);
+                    if (node.superclass.value.indexOf("::") != -1)
+                    {
+                        let parts = node.superclass.value.split("::");
+                        let offset = node.superclass.start;
+                        let prefix = "";
+                        for (let i = 0; i < parts.length; ++i)
+                        {
+                            let part = parts[i];
+                            let partNode = { value: part, start: offset, end: offset + part.length };
+                            if (i < parts.length - 1)
+                            {
+                                prefix = prefix ? (prefix + "::" + part) : part;
+                                let partNs = typedb.LookupNamespace(scope.getNamespace(), prefix);
+                                if (partNs)
+                                {
+                                    AddIdentifierSymbol(scope, statement, partNode, CCScriptSymbolType.Namespace, null, partNs.getQualifiedNamespace());
+                                    scope.module.markDependencyNamespace(partNs);
+                                }
+                            }
+                            else
+                            {
+                                AddIdentifierSymbol(scope, statement, partNode, CCScriptSymbolType.Typename, null, superType.getQualifiedTypenameInNamespace(null));
+                            }
+                            offset += part.length + 2;
+                        }
+                    }
+                    else
+                    {
+                        AddIdentifierSymbol(scope, statement, node.superclass, CCScriptSymbolType.Typename, null, superType.getQualifiedTypenameInNamespace(null));
+                    }
                     scope.module.markDependencyType(superType);
                 }
                 else
@@ -4875,12 +4993,14 @@ function DetectNodeSymbols(scope : CCScriptScope, statement : CCScriptStatement,
         break;
         case node_types.StructDefinition:
         {
-            AddDeclarationSymbol(scope, statement, node.name, CCScriptSymbolType.Typename, null, node.name.value);
+            let structType = typedb.LookupType(scope.getNamespace(), node.name.value);
+            AddDeclarationSymbol(scope, statement, node.name, CCScriptSymbolType.Typename, null, structType ? structType.getQualifiedTypenameInNamespace(null) : node.name.value);
         }
         break;
         case node_types.EnumDefinition:
         {
-            AddDeclarationSymbol(scope, statement, node.name, CCScriptSymbolType.Typename, null, node.name.value);
+            let enumDeclType = typedb.LookupType(scope.getNamespace(), node.name.value);
+            AddDeclarationSymbol(scope, statement, node.name, CCScriptSymbolType.Typename, null, enumDeclType ? enumDeclType.getQualifiedTypenameInNamespace(null) : node.name.value);
         }
         break;
         // Namespace definitions add a namespace symbol
@@ -4891,7 +5011,7 @@ function DetectNodeSymbols(scope : CCScriptScope, statement : CCScriptStatement,
             {
                 let shadowedType = typedb.LookupType(scope.getNamespace(), node.name.value);
                 if (shadowedType)
-                    AddDeclarationSymbol(scope, statement, node.name, CCScriptSymbolType.Typename, null, namespace.name);
+                    AddDeclarationSymbol(scope, statement, node.name, CCScriptSymbolType.Typename, null, shadowedType.getQualifiedTypenameInNamespace(null));
                 else
                     AddDeclarationSymbol(scope, statement, node.name, CCScriptSymbolType.Namespace, null, namespace.getQualifiedNamespace());
             }
@@ -4914,7 +5034,7 @@ function DetectNodeSymbols(scope : CCScriptScope, statement : CCScriptStatement,
                     if (!enumValue)
                         continue;
                     // Emit symbol for enum value node
-                    AddDeclarationSymbol(scope, statement, enumValue.name, CCScriptSymbolType.MemberVariable, scope.dbtype.name, enumValue.name.value);
+                    AddDeclarationSymbol(scope, statement, enumValue.name, CCScriptSymbolType.MemberVariable, scope.dbtype, enumValue.name.value);
                 }
             }
         }
@@ -5084,7 +5204,7 @@ function DetectIdentifierSymbols(scope : CCScriptScope, statement : CCScriptStat
     let symType = typedb.LookupType(scope.getNamespace(), node.value);
     if (symType)
     {
-        AddIdentifierSymbol(scope, statement, node, CCScriptSymbolType.Typename, null, symType.name);
+        AddIdentifierSymbol(scope, statement, node, CCScriptSymbolType.Typename, null, symType.getQualifiedTypenameInNamespace(null));
         scope.module.markDependencyType(symType);
         return GetStaticTypeSignatureForType(scope.getNamespace(), symType);
     }
@@ -5162,7 +5282,7 @@ function DetectSymbolFromNamespacedIdentifier(scope : CCScriptScope, statement :
     if (refType && (namespace || refType.isEnum))
     {
         nsSymbol.type = CCScriptSymbolType.Typename;
-        nsSymbol.symbol_name = refType.name;
+        nsSymbol.symbol_name = refType.getQualifiedTypenameInNamespace(null);
     }
     else
     {
@@ -5272,7 +5392,7 @@ function DetectSymbolFromDelegateBindFunctionName(scope : CCScriptScope, stateme
         }
         else
         {
-            let symbol = AddIdentifierSymbol(scope, statement, nameNode, CCScriptSymbolType.MemberFunction, foundFunc.containingType.name, foundFunc.name);
+            let symbol = AddIdentifierSymbol(scope, statement, nameNode, CCScriptSymbolType.MemberFunction, foundFunc.containingType, foundFunc.name);
             if (symbol)
             {
                 symbol.start += symbolOffset;
@@ -5556,7 +5676,7 @@ function DetectSymbolsInNamespace(scope : CCScriptScope, statement : CCScriptSta
     {
         if (usedSymbol instanceof typedb.DBType)
         {
-            AddIdentifierSymbol(scope, statement, node, CCScriptSymbolType.Typename, null, usedSymbol.name);
+            AddIdentifierSymbol(scope, statement, node, CCScriptSymbolType.Typename, null, usedSymbol.getQualifiedTypenameInNamespace(null));
             scope.module.markDependencyType(usedSymbol);
             if (!parseContext.isResolvingFunction)
                 return GetStaticTypeSignatureForType(scope.getNamespace(), usedSymbol);

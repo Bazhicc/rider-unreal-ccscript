@@ -12,7 +12,7 @@ import {
 } from 'vscode-debugadapter';
 
 import { DebugProtocol } from 'vscode-debugprotocol';
-import { basename } from 'path';
+import { basename, dirname, resolve } from 'path';
 import * as vscode from 'vscode';
 import { moduleName as scriptModule, scriptRoots, sourcePath as resolveSource } from '../../shared/scripts';
 
@@ -57,6 +57,8 @@ export class CCScriptDebugSession extends LoggingDebugSession
     private static SUPPORTED_DATA_BREAKPOINT_COUNT = 4;
 
     private breakpoints = new Map<string, CCScriptBreakpoint[]>();
+    private clientPaths = new Map<string, string>();
+    private saveDisposable?: vscode.Disposable;
     private dataBreakpoints = new Map<string, CCScriptDataBreakpoint>();
     private nextBreakpointId = 1;
 
@@ -128,6 +130,48 @@ export class CCScriptDebugSession extends LoggingDebugSession
         unreal.events.on("DebugServerVersion", (msg : unreal.Message) => {
             this.receiveDebugVersion(msg);
         });
+
+        this.ensureSaveListener();
+    }
+
+    private normalizeBreakpointKey(filePath: string): string
+    {
+        const normalized = resolve(filePath).replace(/\\/g, '/');
+        return process.platform === 'win32' ? normalized.toLowerCase() : normalized;
+    }
+
+    private resolveModuleForPath(debugPath: string): string | undefined
+    {
+        const found = scriptModule(this.roots, debugPath);
+        if (found) return found;
+        if (this.roots.length === 0)
+            return scriptModule(scriptRoots([dirname(debugPath)]), debugPath);
+        return undefined;
+    }
+
+    private ensureSaveListener(): void
+    {
+        if (this.saveDisposable || typeof vscode.workspace?.onDidSaveTextDocument !== 'function') return;
+        this.saveDisposable = vscode.workspace.onDidSaveTextDocument((doc) => {
+            if (doc.uri.scheme !== 'file' || !doc.uri.fsPath.endsWith('.ccs')) return;
+            this.syncBreakpointsForFile(doc.uri.fsPath);
+        });
+    }
+
+    private syncBreakpointsForFile(clientPath: string): void
+    {
+        if (!unreal.connected) return;
+        const key = this.normalizeBreakpointKey(clientPath);
+        const breakpointList = this.breakpoints.get(key);
+        if (!breakpointList || breakpointList.length === 0) return;
+        const debugPath = this.convertClientPathToDebugger(clientPath);
+        const moduleName = this.resolveModuleForPath(debugPath);
+        if (!moduleName) return;
+        unreal.clearBreakpoints(debugPath, moduleName);
+        for (const bp of breakpointList)
+        {
+            unreal.setBreakpoint(bp.id, debugPath, bp.line, moduleName);
+        }
     }
 
     /**
@@ -214,16 +258,18 @@ export class CCScriptDebugSession extends LoggingDebugSession
         let hostname = args.hostname ?? this.hostname;
         let port = (args.port !== undefined && args.port > 0) ? args.port : this.port;
 
+        this.ensureSaveListener();
+
         unreal.connect(hostname, port);
         unreal.sendStartDebugging(this.debugAdapterVersion);
 
-        for (let clientPath of this.breakpoints.keys())
+        for (const [key, breakpointList] of this.breakpoints.entries())
         {
-            let breakpointList = this.getBreakpointList(clientPath);
             if (breakpointList.length != 0)
             {
+                const clientPath = this.clientPaths.get(key) ?? key;
                 const debugPath = this.convertClientPathToDebugger(clientPath);
-                const moduleName = scriptModule(this.roots, debugPath);
+                const moduleName = this.resolveModuleForPath(debugPath);
 
                 if (!moduleName) continue;
                 unreal.clearBreakpoints(debugPath, moduleName);
@@ -245,6 +291,8 @@ export class CCScriptDebugSession extends LoggingDebugSession
     {
         if (unreal.connected) unreal.sendStopDebugging();
         unreal.disconnect();
+        this.saveDisposable?.dispose();
+        this.saveDisposable = undefined;
         this.clearAllDataBreakpoints();
 
         this.sendResponse(response);
@@ -252,11 +300,13 @@ export class CCScriptDebugSession extends LoggingDebugSession
 
     protected getBreakpointList(path : string) : Array<CCScriptBreakpoint>
     {
-        let breakpointList = this.breakpoints.get(path);
+        const key = this.normalizeBreakpointKey(path);
+        let breakpointList = this.breakpoints.get(key);
         if(!breakpointList)
         {
             breakpointList = new Array<CCScriptBreakpoint>();
-            this.breakpoints.set(path, breakpointList);
+            this.breakpoints.set(key, breakpointList);
+            this.clientPaths.set(key, path);
         }
         return breakpointList;
     }
@@ -265,8 +315,9 @@ export class CCScriptDebugSession extends LoggingDebugSession
     {
         const clientLines = args.breakpoints?.map(bp => bp.line) ?? args.lines ?? [];
         const clientPath = <string>args.source.path;
+        const key = this.normalizeBreakpointKey(clientPath);
         const debugPath = this.convertClientPathToDebugger(clientPath);
-        const moduleName = scriptModule(this.roots, debugPath);
+        const moduleName = this.resolveModuleForPath(debugPath);
 
         if (!moduleName) {
             response.body = { breakpoints: clientLines.map(line => ({ verified: false, line, message: "Outside CCScript roots" })) };
@@ -306,7 +357,8 @@ export class CCScriptDebugSession extends LoggingDebugSession
                 unreal.setBreakpoint(breakpoint.id, debugPath, line, moduleName);
         }
 
-        this.breakpoints.set(clientPath, breakpointList);
+        this.clientPaths.set(key, clientPath);
+        this.breakpoints.set(key, breakpointList);
 
         response.body = {
             breakpoints: clientBreakpoints
@@ -320,7 +372,22 @@ export class CCScriptDebugSession extends LoggingDebugSession
         let line = msg.readInt();
         let id = msg.readInt();
 
-        let breakpointList = this.getBreakpointList(filename);
+        let key = this.normalizeBreakpointKey(filename);
+        let breakpointList = this.breakpoints.get(key);
+        if (!breakpointList || !breakpointList.some(bp => bp.id == id))
+        {
+            for (const [entryKey, list] of this.breakpoints.entries())
+            {
+                if (list.some(bp => bp.id == id))
+                {
+                    key = entryKey;
+                    breakpointList = list;
+                    break;
+                }
+            }
+        }
+        if (!breakpointList)
+            breakpointList = this.getBreakpointList(filename);
 
         // If our line number has changed, but we are overlapping an existing breakpoint,
         // we should delete the new breakpoint.
@@ -358,8 +425,7 @@ export class CCScriptDebugSession extends LoggingDebugSession
                 }
                 else if (line == -1)
                 {
-                    // No code existed at this line, so show it as an unverified breakpoint
-                    breakpointList.splice(i, 1);
+                    // Retain pending/unverified breakpoints so Unreal ReapplyBreakpoints can re-verify after hot reload.
                     setTimeout(function()
                     {
                         adapter.sendEvent(new BreakpointEvent('changed', <DebugProtocol.Breakpoint>{ verified: false, id: bp.id, line: bp.line }));
@@ -379,7 +445,7 @@ export class CCScriptDebugSession extends LoggingDebugSession
             }
         }
 
-        this.breakpoints.set(filename, breakpointList);
+        this.breakpoints.set(key, breakpointList);
     }
 
     protected receiveClearDataBreakpoints(msg : unreal.Message)
@@ -634,6 +700,8 @@ export class CCScriptDebugSession extends LoggingDebugSession
 
     protected receiveClosed()
     {
+        this.saveDisposable?.dispose();
+        this.saveDisposable = undefined;
         this.sendEvent(new TerminatedEvent());
     }
 

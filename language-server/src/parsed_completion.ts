@@ -1561,7 +1561,7 @@ export function AddCompletionsFromType(context : CompletionContext, curtype : ty
                 else
                     compl.sortText = Sort.MemberProp_Parent;
 
-                compl.data = ["prop", prop.containingType.name, prop.name];
+                compl.data = ["prop", prop.containingType.getQualifiedTypenameInNamespace(null), prop.name];
             }
             else
             {
@@ -1639,7 +1639,7 @@ export function AddCompletionsFromType(context : CompletionContext, curtype : ty
                                 compl.sortText = Sort.MemberProp_Direct;
                             else
                                 compl.sortText = Sort.MemberProp_Parent;
-                            compl.data = ["accessor", func.containingType.name, propname];
+                            compl.data = ["accessor", func.containingType.getQualifiedTypenameInNamespace(null), propname];
                         }
                         else
                         {
@@ -1690,7 +1690,7 @@ export function AddCompletionsFromType(context : CompletionContext, curtype : ty
                                 compl.sortText = Sort.MemberProp_Direct;
                             else
                                 compl.sortText = Sort.MemberProp_Parent;
-                            compl.data = ["accessor", func.containingType.name, propname];
+                            compl.data = ["accessor", func.containingType.getQualifiedTypenameInNamespace(null), propname];
                         }
                         else
                         {
@@ -1741,7 +1741,7 @@ export function AddCompletionsFromType(context : CompletionContext, curtype : ty
                         compl.sortText = Sort.Method_Direct;
                     else
                         compl.sortText = Sort.Method_Parent;
-                    compl.data = ["func", func.containingType.name, func.name, func.id];
+                    compl.data = ["func", func.containingType.getQualifiedTypenameInNamespace(null), func.name, func.id];
                 }
                 else
                 {
@@ -1842,7 +1842,7 @@ export function AddCompletionsFromType(context : CompletionContext, curtype : ty
                             let complItem = <CompletionItem> {
                                     label: enumstr,
                                     kind: CompletionItemKind.EnumMember,
-                                    data: ["enum", dbtype.name, enumvalue.name],
+                                    data: ["enum", dbtype.getQualifiedTypenameInNamespace(null), enumvalue.name],
                             };
 
                             let isMaxValue = enumvalue.name.includes("MAX");
@@ -1899,7 +1899,7 @@ export function AddCompletionsFromType(context : CompletionContext, curtype : ty
                         let complItem = <CompletionItem> {
                                 label: dbtype.name,
                                 kind: CompletionItemKind.Enum,
-                                data: ["type", dbtype.name],
+                                data: ["type", dbtype.getQualifiedTypenameInNamespace(null)],
                                 commitCharacters: commitChars,
                                 filterText: GetSymbolFilterText(context, dbtype),
                                 sortText: GetTypenamePriority(context, dbtype),
@@ -1942,7 +1942,7 @@ export function AddCompletionsFromType(context : CompletionContext, curtype : ty
                     let complItem = <CompletionItem> {
                             label: dbtype.name,
                             kind: kind,
-                            data: ["type", dbtype.name],
+                            data: ["type", dbtype.getQualifiedTypenameInNamespace(null)],
                             commitCharacters: commitChars,
                             filterText: GetSymbolFilterText(context, dbtype),
                             sortText: GetTypenamePriority(context, dbtype),
@@ -4263,7 +4263,7 @@ function AddMethodOverrideSnippets(context : CompletionContext, completions : Ar
                 filterText: filterText,
                 insertText: complStr+"{\n"+currentIndent+superStr,
                 kind: CompletionItemKind.Snippet,
-                data: ["decl_snippet", method.containingType.name, method.name, method.id],
+                data: ["decl_snippet", method.containingType.getQualifiedTypenameInNamespace(null), method.name, method.id],
                 additionalTextEdits: complEdits,
                 sortText: Sort.Method_Override_Snippet,
             });
@@ -4274,7 +4274,7 @@ function AddMethodOverrideSnippets(context : CompletionContext, completions : Ar
                 label: method.returnType+" "+method.name+"(...)",
                 insertText: method.returnType+" "+complStr+"{\n"+currentIndent+superStr,
                 kind: CompletionItemKind.Snippet,
-                data: ["decl_snippet", method.containingType.name, method.name, method.id],
+                data: ["decl_snippet", method.containingType.getQualifiedTypenameInNamespace(null), method.name, method.id],
                 additionalTextEdits: complEdits,
                 sortText: Sort.Method_Override_Snippet,
             });
@@ -4703,7 +4703,7 @@ function AddCompletionsFromAccessSpecifiers(context : CompletionContext, complet
                 let complItem = <CompletionItem> {
                         label: dbtype.name,
                         kind: CompletionItemKind.Class,
-                        data: ["type", dbtype.name],
+                        data: ["type", dbtype.getQualifiedTypenameInNamespace(null)],
                         commitCharacters: [",", ";"],
                         sortText: Sort.Typename,
                 };
