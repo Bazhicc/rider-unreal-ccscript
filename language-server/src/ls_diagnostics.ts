@@ -76,6 +76,46 @@ export function OnDiagnosticsChanged(bindFunction : any)
     NotifyFunctions.push(bindFunction);
 }
 
+export function CollectScriptModuleDiagnostics(scriptModule : scriptfiles.CCScriptModule, includeUnresolved = false) : Array<Diagnostic>
+{
+    let diagnostics = new Array<Diagnostic>();
+    if (!scriptModule.rootscope)
+        return diagnostics;
+
+    AddScopeDiagnostics(scriptModule.rootscope, diagnostics);
+    VerifyDelegateBinds(scriptModule, diagnostics);
+    AddNamingConventionDiagnostics(scriptModule, diagnostics);
+
+    for (let diag of diagnostics)
+    {
+        if (diag.code !== undefined) continue;
+        if (diag.message.endsWith('is unused.')) diag.code = 'CCS3002';
+        else if (diag.message.includes('naming convention')) diag.code = 'CCS3001';
+        else if (diag.message.startsWith('Overriding ')) diag.code = 'CCS2002';
+        else diag.code = 'CCS2001';
+    }
+
+    if (includeUnresolved && scriptModule.semanticSymbols)
+    {
+        for (let sym of scriptModule.semanticSymbols)
+        {
+            if (sym.type != scriptfiles.CCScriptSymbolType.UnknownError)
+                continue;
+            let token = (scriptModule.content && sym.end > sym.start)
+                ? scriptModule.content.slice(sym.start, sym.end) : '';
+            diagnostics.push(<Diagnostic> {
+                severity: DiagnosticSeverity.Error,
+                code: 'CCS1001',
+                range: scriptModule.getRange(sym.start, sym.end),
+                message: token ? `Unresolved symbol '${token}'` : 'Unresolved symbol',
+                source: 'ccscript',
+            });
+        }
+    }
+
+    return diagnostics;
+}
+
 export function UpdateScriptModuleDiagnostics(scriptModule : scriptfiles.CCScriptModule, initialResolve = false, alwaysSend = false)
 {
     // Native members and delegate types are unknown until UE supplies its database.

@@ -27,6 +27,8 @@ async function main() {
 	const ctx = await esbuild.context({
 		entryPoints: [
 			'src/server.ts',
+			'src/cli_check.ts',
+			'src/cli_dbg.ts',
 		],
 		bundle: true,
 		format: 'cjs',

@@ -31,6 +31,9 @@ interface CCScriptBreakpoint
 {
     id : number;
     line : number;
+    condition?: string;
+    hitCondition?: string;
+    logMessage?: string;
 }
 
 interface CCScriptDebugVariable
@@ -73,7 +76,7 @@ export class CCScriptDebugSession extends LoggingDebugSession
     port = 27099;
 
     // Version of this debug adapter.
-    debugAdapterVersion = 2;
+    debugAdapterVersion = 3;
 
     // Version of the Unreal CCScript Debug Server we attach to.
     // Received during the DebugServerVersion event
@@ -131,6 +134,10 @@ export class CCScriptDebugSession extends LoggingDebugSession
             this.receiveDebugVersion(msg);
         });
 
+        unreal.events.on("DebugOutput", (msg : unreal.Message) => {
+            this.receiveDebugOutput(msg);
+        });
+
         this.ensureSaveListener();
     }
 
@@ -170,7 +177,7 @@ export class CCScriptDebugSession extends LoggingDebugSession
         unreal.clearBreakpoints(debugPath, moduleName);
         for (const bp of breakpointList)
         {
-            unreal.setBreakpoint(bp.id, debugPath, bp.line, moduleName);
+            unreal.setBreakpoint(bp.id, debugPath, bp.line, moduleName, bp.condition || "", bp.hitCondition || "", bp.logMessage || "");
         }
     }
 
@@ -192,6 +199,9 @@ export class CCScriptDebugSession extends LoggingDebugSession
         response.body.supportsEvaluateForHovers = true;
         response.body.supportsExceptionInfoRequest = true;
         response.body.supportsDataBreakpoints = true;
+        response.body.supportsConditionalBreakpoints = true;
+        response.body.supportsHitConditionalBreakpoints = true;
+        response.body.supportsLogPoints = true;
 
         unreal.connect(this.hostname, this.port);
         unreal.sendRequestBreakFilters();
@@ -276,7 +286,7 @@ export class CCScriptDebugSession extends LoggingDebugSession
 
                 for(let breakpoint of breakpointList)
                 {
-                    unreal.setBreakpoint(breakpoint.id, debugPath, breakpoint.line, moduleName);
+                    unreal.setBreakpoint(breakpoint.id, debugPath, breakpoint.line, moduleName, breakpoint.condition || "", breakpoint.hitCondition || "", breakpoint.logMessage || "");
                 }
             }
         }
@@ -313,14 +323,20 @@ export class CCScriptDebugSession extends LoggingDebugSession
 
     protected setBreakPointsRequest(response: DebugProtocol.SetBreakpointsResponse, args: DebugProtocol.SetBreakpointsArguments) : void
     {
-        const clientLines = args.breakpoints?.map(bp => bp.line) ?? args.lines ?? [];
+        const requestedBps: Array<{ line: number; condition?: string; hitCondition?: string; logMessage?: string }> =
+            args.breakpoints?.map(bp => ({
+                line: bp.line,
+                condition: bp.condition,
+                hitCondition: bp.hitCondition,
+                logMessage: bp.logMessage,
+            })) ?? (args.lines ?? []).map(line => ({ line }));
         const clientPath = <string>args.source.path;
         const key = this.normalizeBreakpointKey(clientPath);
         const debugPath = this.convertClientPathToDebugger(clientPath);
         const moduleName = this.resolveModuleForPath(debugPath);
 
         if (!moduleName) {
-            response.body = { breakpoints: clientLines.map(line => ({ verified: false, line, message: "Outside CCScript roots" })) };
+            response.body = { breakpoints: requestedBps.map(bp => ({ verified: false, line: bp.line, message: "Outside CCScript roots" })) };
             this.sendResponse(response);
             return;
         }
@@ -331,8 +347,9 @@ export class CCScriptDebugSession extends LoggingDebugSession
         if(unreal.connected)
             unreal.clearBreakpoints(debugPath, moduleName);
 
-        for (let line of clientLines)
+        for (const reqBp of requestedBps)
         {
+            const line = reqBp.line;
             let id = -1;
             for (let oldBP of oldBreakpointList)
             {
@@ -350,11 +367,17 @@ export class CCScriptDebugSession extends LoggingDebugSession
             }
             clientBreakpoints.push(clientBreak);
 
-            let breakpoint = <CCScriptBreakpoint> { id: clientBreak.id, line: line };
+            let breakpoint = <CCScriptBreakpoint> {
+                id: clientBreak.id,
+                line: line,
+                condition: reqBp.condition,
+                hitCondition: reqBp.hitCondition,
+                logMessage: reqBp.logMessage,
+            };
             breakpointList.push(breakpoint);
 
             if(unreal.connected)
-                unreal.setBreakpoint(breakpoint.id, debugPath, line, moduleName);
+                unreal.setBreakpoint(breakpoint.id, debugPath, line, moduleName, breakpoint.condition || "", breakpoint.hitCondition || "", breakpoint.logMessage || "");
         }
 
         this.clientPaths.set(key, clientPath);
@@ -952,5 +975,23 @@ export class CCScriptDebugSession extends LoggingDebugSession
     private receiveDebugVersion(msg: unreal.Message)
     {
         this.debugServerVersion = msg.readInt();
+    }
+
+    private receiveDebugOutput(msg: unreal.Message)
+    {
+        const category = msg.readString() || 'console';
+        const output = msg.readString();
+        const sourcePath = msg.readString();
+        const line = msg.readInt();
+        const ev = new OutputEvent(output + '\n', category);
+        if (sourcePath)
+        {
+            (ev.body as DebugProtocol.OutputEvent['body']).source = this.createSource(sourcePath);
+            if (line > 0)
+            {
+                (ev.body as DebugProtocol.OutputEvent['body']).line = line;
+            }
+        }
+        this.sendEvent(ev);
     }
 }

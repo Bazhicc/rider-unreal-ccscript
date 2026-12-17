@@ -1176,3 +1176,234 @@ test('A4, A5 & A6: watchScripts lifecycle, exact .ccs casing/non-.ccs exclusion,
         cleanupTempDir(folder);
     }
 });
+
+test('Batch 1: LSP loads offline NativeApiSnapshot and cli_check reports structured JSON diagnostics', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'ccs-snap-'));
+    try {
+        const proj = join(folder, 'SnapProj');
+        const script = join(proj, 'Script');
+        const saved = join(proj, 'Saved', 'CCScript');
+        mkdirSync(script, { recursive: true });
+        mkdirSync(saved, { recursive: true });
+        writeFileSync(join(proj, 'SnapProj.uproject'), JSON.stringify({ FileVersion: 3 }));
+        writeFileSync(join(saved, 'NativeApiSnapshot.json'), JSON.stringify({
+            schemaVersion: 1,
+            project: 'SnapProj',
+            settings: { floatIsFloat64: false },
+            chunks: [{
+                UObject: { properties: {}, methods: [] },
+                AActor: {
+                    inherits: 'UObject',
+                    properties: {},
+                    methods: [{ name: 'GetActorLocation', return: 'FVector', const: true, ufunction: true }],
+                },
+                FVector: { isStruct: true, properties: { X: ['float64'] }, methods: [] },
+            }],
+        }));
+
+        const validFile = join(script, 'SnapValid.ccs');
+        const validText = [
+            'class ASnapActor : public AActor',
+            '{',
+            '    FVector ReadLoc()',
+            '    {',
+            '        return GetActorLocation();',
+            '    }',
+            '};',
+        ].join('\n');
+        writeFileSync(validFile, validText);
+
+        // Ensure dist/cli_check.js runs cleanly on valid project with snapshot.
+        const cliJs = resolve(__dirname, '../dist/cli_check.js');
+        const okOut = execFileSync(process.execPath, [cliJs, script, '--json'], { encoding: 'utf8' });
+        const okJson = JSON.parse(okOut);
+        assert.equal(okJson.schemaVersion, 1);
+        assert.equal(okJson.ok, true, okOut);
+        assert.equal(okJson.errorCount, 0, okOut);
+        assert.ok(okJson.snapshotPath && okJson.snapshotPath.endsWith('NativeApiSnapshot.json'));
+
+        // Verify LSP loads NativeApiSnapshot without a live Unreal socket.
+        const client = await startLspClient({
+            processId: process.pid,
+            rootUri: pathToFileURL(script).href,
+            workspaceFolders: [{ uri: pathToFileURL(script).href, name: 'Script' }],
+            capabilities: {},
+        });
+        try {
+            const uri = pathToFileURL(validFile).href;
+            client.send({ method: 'textDocument/didOpen', params: { textDocument: { uri, languageId: 'ccscript', version: 1, text: validText } } });
+            const comp = await client.request('textDocument/completion', { textDocument: { uri }, position: { line: 4, character: 18 } });
+            assert.ok(comp.some(c => c.label === 'GetActorLocation'), 'Offline snapshot should populate native AActor methods');
+            const hover = await client.request('textDocument/hover', { textDocument: { uri }, position: { line: 4, character: 18 } });
+            assert.ok(JSON.stringify(hover).includes('FVector'));
+
+            const beforeHint = client.notifications.length;
+            const hintText = validText + '\nint badOfflineFunc() { return 1; }\n';
+            client.send({ method: 'textDocument/didChange', params: { textDocument: { uri, version: 2 }, contentChanges: [{ text: hintText }] } });
+            const diag = await client.notification(m => m.method === 'textDocument/publishDiagnostics' && uriMatchesFile(m.params.uri, validFile) && m.params.diagnostics.some(d => d.message.includes('badOfflineFunc')), 5000, 'offlineSnapshotDiag', beforeHint);
+            assert.ok(diag);
+        } finally {
+            await client.close();
+        }
+
+        // Verify cli_check exits non-zero with structured CCS1001 diagnostic on unresolved symbol.
+        writeFileSync(join(script, 'SnapBroken.ccs'), 'int BrokenEntry() { return MissingNativeCall(); }\n');
+        let errOut = '';
+        let exitCode = 0;
+        try {
+            execFileSync(process.execPath, [cliJs, script, '--json'], { encoding: 'utf8' });
+        } catch (err) {
+            exitCode = err.status;
+            errOut = err.stdout || '';
+        }
+        assert.equal(exitCode, 1);
+        const failJson = JSON.parse(errOut);
+        assert.equal(failJson.ok, false);
+        assert.ok(failJson.errorCount >= 1);
+        assert.ok(failJson.diagnostics.some(d => d.code === 'CCS1001' && d.message.includes('MissingNativeCall') && d.line === 1), errOut);
+    } finally {
+        cleanupTempDir(folder);
+    }
+});
+
+test('Batch 2: cli_dbg status, inspect, reload, v3 conditional/logpoint break & DebugOutput golden frames', async () => {
+    const net = require('node:net');
+    const { execFile } = require('node:child_process');
+    const execFileAsync = (cmd, args) => new Promise((res, rej) => {
+        execFile(cmd, args, { encoding: 'utf8' }, (err, stdout, stderr) => {
+            if (err) { err.stdout = stdout; err.stderr = stderr; rej(err); }
+            else res({ stdout, stderr });
+        });
+    });
+    const folder = mkdtempSync(join(tmpdir(), 'ccs-dbg-'));
+    try {
+        const proj = join(folder, 'DbgProj');
+        const scriptDir = join(proj, 'Script', 'Game');
+        mkdirSync(scriptDir, { recursive: true });
+        writeFileSync(join(proj, 'DbgProj.uproject'), JSON.stringify({ FileVersion: 3 }));
+        const scriptFile = join(scriptDir, 'DbgActor.ccs');
+        writeFileSync(scriptFile, 'class ADbgActor : public AActor\n{\n    void Tick(float Delta)\n    {\n        int Hp = 50;\n    }\n};\n');
+
+        function encFString(str) {
+            const nonAscii = /[^\x00-\x7f]/.test(str);
+            const txt = str + '\0';
+            const body = Buffer.from(txt, nonAscii ? 'utf16le' : 'utf8');
+            const hdr = Buffer.alloc(4);
+            hdr.writeInt32LE(nonAscii ? -(str.length + 1) : body.length, 0);
+            return Buffer.concat([hdr, body]);
+        }
+        function decFString(buf, state) {
+            let count = buf.readInt32LE(state.o);
+            state.o += 4;
+            const ucs2 = count < 0;
+            if (ucs2) count = -count;
+            if (count === 0) return '';
+            const byteLen = ucs2 ? count * 2 : count;
+            let s = buf.toString(ucs2 ? 'utf16le' : 'utf8', state.o, state.o + byteLen);
+            state.o += byteLen;
+            if (s.endsWith('\0')) s = s.slice(0, -1);
+            return s;
+        }
+        // UE Server->Client wire frame: 4B Body.Num() + 1B MsgType + Body.
+        function packServerMsg(type, body) {
+            const hdr = Buffer.alloc(5);
+            hdr.writeUInt32LE(body.length, 0);
+            hdr.writeUInt8(type, 4);
+            return Buffer.concat([hdr, body]);
+        }
+
+        const received = [];
+        const server = net.createServer((socket) => {
+            let pending = Buffer.alloc(0);
+            socket.on('data', (chunk) => {
+                pending = Buffer.concat([pending, chunk]);
+                while (pending.length >= 5) {
+                    const len = pending.readUInt32LE(0);
+                    const type = pending.readUInt8(4);
+                    // Client->Server wire frame: 4B (1 + Body.Num()) + 1B MsgType + Body.
+                    const bodyLen = len - 1;
+                    if (bodyLen < 0 || bodyLen > pending.length - 5) break;
+                    const payload = pending.subarray(5, 5 + bodyLen);
+                    pending = pending.subarray(5 + bodyLen);
+                    const st = { o: 0 };
+                    if (type === 41) { // RequestDebugControl
+                        const action = decFString(payload, st);
+                        decFString(payload, st);
+                        received.push({ type, action });
+                        const reply = action === 'reload'
+                            ? { ok: true, action, reloadedFiles: 1, diagnostics: [] }
+                            : { ok: true, action, debugServerVersion: 3, cctStatus: { enabled: true } };
+                        socket.write(packServerMsg(42, encFString(JSON.stringify(reply))));
+                    } else if (type === 39) { // RequestRuntimeInspect
+                        const filter = decFString(payload, st);
+                        received.push({ type, filter });
+                        socket.write(packServerMsg(40, encFString(JSON.stringify({ schemaVersion: 1, counts: { matched: 1 }, slots: [{ owner: filter || 'DbgActor', effectiveMode: 'cct_native' }] }))));
+                    } else if (type === 3) { // StartDebugging
+                        const adapterVer = payload.readInt32LE(0);
+                        received.push({ type, adapterVer });
+                        const ver = Buffer.alloc(4);
+                        ver.writeInt32LE(3, 0);
+                        socket.write(packServerMsg(33, ver));
+                    } else if (type === 10) { // SetBreakpoint
+                        const file = decFString(payload, st);
+                        const line = payload.readInt32LE(st.o); st.o += 4;
+                        const id = payload.readInt32LE(st.o); st.o += 4;
+                        const mod = decFString(payload, st);
+                        const cond = st.o < payload.length ? decFString(payload, st) : '';
+                        const hit = st.o < payload.length ? decFString(payload, st) : '';
+                        const log = st.o < payload.length ? decFString(payload, st) : '';
+                        received.push({ type, file, line, id, mod, cond, hit, log });
+                        if (log) {
+                            const lineBuf = Buffer.alloc(4);
+                            lineBuf.writeInt32LE(line, 0);
+                            socket.write(packServerMsg(43, Buffer.concat([encFString('console'), encFString('hp=50'), encFString(file), lineBuf])));
+                        } else {
+                            socket.write(packServerMsg(11, Buffer.concat([encFString('breakpoint'), encFString(''), encFString('')])));
+                        }
+                    } else if (type === 7) { // RequestCallStack
+                        const countBuf = Buffer.alloc(4); countBuf.writeInt32LE(1, 0);
+                        const lineBuf = Buffer.alloc(4); lineBuf.writeInt32LE(5, 0);
+                        socket.write(packServerMsg(8, Buffer.concat([countBuf, encFString('ADbgActor::Tick'), encFString(scriptFile.replace(/\\/g, '/')), lineBuf, encFString('Project.DbgProj.Game.DbgActor')])));
+                    } else if (type === 19) { // RequestEvaluate
+                        const expr = decFString(payload, st);
+                        socket.write(packServerMsg(20, Buffer.concat([encFString(expr), encFString('50'), encFString('int'), Buffer.alloc(4)])));
+                    } else {
+                        received.push({ type });
+                    }
+                }
+            });
+        });
+
+        await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+        const port = server.address().port;
+        try {
+            const dbgJs = resolve(__dirname, '../dist/cli_dbg.js');
+            const stOut = JSON.parse((await execFileAsync(process.execPath, [dbgJs, 'status', '--port', String(port), '--json'])).stdout);
+            assert.equal(stOut.ok, true);
+            assert.equal(stOut.debugServerVersion, 3);
+
+            const reloadOut = JSON.parse((await execFileAsync(process.execPath, [dbgJs, 'reload', '--port', String(port), '--json'])).stdout);
+            assert.equal(reloadOut.ok, true);
+            assert.equal(reloadOut.reloadedFiles, 1);
+
+            const inspOut = JSON.parse((await execFileAsync(process.execPath, [dbgJs, 'inspect', 'DbgActor', '--port', String(port), '--json'])).stdout);
+            assert.equal(inspOut.slots[0].effectiveMode, 'cct_native');
+
+            const logOut = JSON.parse((await execFileAsync(process.execPath, [dbgJs, 'break', `${scriptFile}:5`, '--log', 'hp={Hp}', '--condition', 'Hp > 10', '--hit', '>= 1', '--port', String(port), '--json'])).stdout);
+            assert.equal(logOut.mode, 'logpoint');
+            assert.equal(logOut.logs[0].output, 'hp=50');
+            assert.ok(received.some(r => r.type === 10 && r.cond === 'Hp > 10' && r.hit === '>= 1' && r.log === 'hp={Hp}' && r.mod === 'Project.DbgProj.Game.DbgActor'));
+
+            const brkOut = JSON.parse((await execFileAsync(process.execPath, [dbgJs, 'break', `${scriptFile}:5`, '--condition', 'Hp == 50', '--eval', 'Hp', '--port', String(port), '--json'])).stdout);
+            assert.equal(brkOut.mode, 'breakpoint');
+            assert.equal(brkOut.callStack[0].line, 5);
+            assert.equal(brkOut.evaluations[0].value, '50');
+            assert.ok(received.some(r => r.type === 3 && r.adapterVer === 3));
+            assert.ok(received.some(r => r.type === 4)); // StopDebugging
+        } finally {
+            server.close();
+        }
+    } finally {
+        cleanupTempDir(folder);
+    }
+});

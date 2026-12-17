@@ -51,7 +51,8 @@ import { mergeClientSettings } from './client_settings';
 import { foldingRanges, selectionRanges } from './editor_structure';
 import * as fs from 'fs';
 import * as path from 'node:path';
-import { ScriptRoot, scriptRoots, moduleName, ownerNamespace, scriptGlob, suffix, templateSuffix } from '../../shared/scripts';
+import { ScriptRoot, scriptRoots, moduleName, ownerNamespace, findNativeApiSnapshot, scriptGlob, suffix, templateSuffix } from '../../shared/scripts';
+import { loadNativeApiSnapshot } from './api_snapshot';
 import {glob, IOptions} from 'glob';
 
 import {
@@ -90,6 +91,7 @@ let ResolveQueue : Array<scriptfiles.CCScriptModule> = [];
 let ResolveQueueIndex = 0;
 let IsServicingQueues = false;
 let ResolvedWithoutUnreal = false;
+let ApiSource: 'none' | 'snapshot' | 'live' = 'none';
 let initialDiscoveryPromise: Promise<void> = Promise.resolve();
 
 function hasExactDiskCcsFile(file: string): boolean {
@@ -235,6 +237,7 @@ function connect_unreal()
                 if (ReceivingTypesTimeout)
                     clearTimeout(ReceivingTypesTimeout);
                 typedb.FinishTypesFromUnreal();
+                ApiSource = 'live';
 
                 let scriptSettings = scriptfiles.GetScriptSettings()
                 typedb.AddPrimitiveTypes(scriptSettings.floatIsFloat64);
@@ -385,6 +388,17 @@ connection.onInitialize((_params): InitializeResult => {
         folders.push(URI.parse(extra.uri).fsPath);
     roots = scriptRoots(folders);
     connection.console.log("Workspace roots: " + roots.map(root => root.directory).join(", "));
+
+    if (!options?.unrealCCScript?.disableNativeApiSnapshot && ApiSource === 'none') {
+        const snapshotPath = findNativeApiSnapshot(folders.length ? folders : roots.map(r => r.directory));
+        if (snapshotPath) {
+            const loaded = loadNativeApiSnapshot(snapshotPath);
+            if (loaded.ok) {
+                ApiSource = 'snapshot';
+                connection.console.log(`Loaded native API snapshot (${loaded.chunkCount} chunks): ${snapshotPath}`);
+            }
+        }
+    }
 
     const discoveryPromises: Promise<void>[] = [];
     for (const {directory} of roots) {

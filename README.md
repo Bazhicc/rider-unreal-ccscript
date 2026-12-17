@@ -62,6 +62,13 @@ For the exact list of enabled script plugins, run the engine commandlet from the
 
 Reload the IDE project to pick up changed roots. The server reads the commandlet result when it matches the project and is newer than the project descriptor and DefaultEngine.ini. Without it, the server uses local descriptors and `AdditionalScriptPlugins` in the project and nearby source-engine layouts. For custom engine paths use the commandlet. Project and plugin scripts have distinct module names, including when their paths under `Script` are identical.
 
+### Offline API snapshot, CLI tools, and debugging v3
+
+- **Offline native API snapshot**: Running the `CCScriptAllScriptRoots` commandlet writes `<Project>/Saved/CCScript/NativeApiSnapshot.json` (`-ApiSnapshotPath=<path>` to override, `-NoApiSnapshot` to skip). The LSP loads it automatically on cold start for completion, hover, and unresolved-symbol diagnostics before UE connects, then refreshes when live `DebugDatabaseFinished` arrives.
+- **Headless static check CLI (`check:cli`)**: `npm run check:cli -- <workspaceOrFile> [--snapshot <path>] [--json] [--no-unresolved] [--include-hints]` runs offline LSP parsing and resolution against `NativeApiSnapshot.json` and emits stable codes (`CCS1001` unresolved symbol, `CCS2001` delegate bind, `CCS2002` override/`Super`, `CCS3001` Unreal naming, `CCS3002` unused variable).
+- **Headless debugger & PIE CLI (`dbg:cli`)**: `npm run dbg:cli -- <status|inspect|reload|pie start|pie stop|break> ...` connects to UE's localhost-only `CCScriptDebugServer` (`v3`) to query CCT/VM slot status, trigger immediate `.ccs` hot reload, start/stop PIE, set conditional/hit-count/logpoint breakpoints, inspect stacks/locals/expressions, and restore `CCT` execution automatically on exit.
+- **DebugProtocol v3 & UE → IDE navigation**: Rider and VS Code support conditional breakpoints and non-breaking logpoints (`DebugOutput`), with `TArray`/`TMap`/`TSet` debugger expansions capped at 100 entries. On the Unreal side, **Project Settings | Plugins | CCScript | PreferredScriptEditor** (`Auto`, `SourceCodeAccessor`, `VSCode`, `Rider`) routes UE source links to Rider (`--line`) or VS Code (`--goto`).
+
 ### C++ colors and native highlighting
 
 CCScript uses Rider's C++ color identities for both native highlighting and language-server semantic tokens. Change the active scheme or customize **Settings | Editor | Color Scheme | C++** to change CCScript colors as well. There is no separate fixed CCScript palette, and TextMate can remain disabled.

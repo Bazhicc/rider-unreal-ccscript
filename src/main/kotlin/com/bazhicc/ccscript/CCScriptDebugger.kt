@@ -49,6 +49,7 @@ import com.intellij.xdebugger.XDebuggerManager
 import com.intellij.xdebugger.XDebuggerUtil
 import com.intellij.xdebugger.XExpression
 import com.intellij.xdebugger.XSourcePosition
+import com.intellij.xdebugger.breakpoints.SuspendPolicy
 import com.intellij.xdebugger.breakpoints.XBreakpointHandler
 import com.intellij.xdebugger.breakpoints.XBreakpointProperties
 import com.intellij.xdebugger.breakpoints.XLineBreakpoint
@@ -217,6 +218,20 @@ class CCScriptBreakpointHandler(
         }
     }
 
+    private fun breakpointCondition(bp: XLineBreakpoint<CCScriptBreakpointProperties>): String =
+        bp.conditionExpression?.expression?.trim().orEmpty()
+
+    private fun breakpointLogMessage(bp: XLineBreakpoint<CCScriptBreakpointProperties>): String {
+        if (bp.suspendPolicy != SuspendPolicy.NONE) return ""
+        val expr = bp.logExpressionObject?.expression?.trim().orEmpty()
+        if (expr.isNotEmpty()) return expr
+        if (bp.isLogMessage) {
+            val fileName = bp.fileUrl.substringAfterLast('/').substringAfterLast('\\')
+            return "Breakpoint hit at $fileName:${bp.line + 1}"
+        }
+        return ""
+    }
+
     private fun flushFile(path: String, module: String) {
         val key = normalizePath(path)
         val bpsForFile = synchronized(breakpointIds) {
@@ -230,7 +245,11 @@ class CCScriptBreakpointHandler(
                 ApplicationManager.getApplication().invokeLater {
                     process.session.setBreakpointVerified(bp)
                 }
-                process.client.sendSetBreakpoint(id, path, bp.line + 1, module)
+                process.client.sendSetBreakpoint(
+                    id, path, bp.line + 1, module,
+                    condition = breakpointCondition(bp),
+                    logMessage = breakpointLogMessage(bp),
+                )
             }
         }
     }
@@ -282,7 +301,11 @@ class CCScriptBreakpointHandler(
             ApplicationManager.getApplication().invokeLater {
                 process.session.setBreakpointVerified(bp)
             }
-            process.client.sendSetBreakpoint(id, path, bp.line + 1, module)
+            process.client.sendSetBreakpoint(
+                id, path, bp.line + 1, module,
+                condition = breakpointCondition(bp),
+                logMessage = breakpointLogMessage(bp),
+            )
         }
     }
 
@@ -344,7 +367,11 @@ class CCScriptBreakpointHandler(
                 ApplicationManager.getApplication().invokeLater {
                     process.session.setBreakpointVerified(bp)
                 }
-                process.client.sendSetBreakpoint(newId, path, bp.line + 1, module)
+                process.client.sendSetBreakpoint(
+                    newId, path, bp.line + 1, module,
+                    condition = breakpointCondition(bp),
+                    logMessage = breakpointLogMessage(bp),
+                )
             }
         }
     }
@@ -612,6 +639,16 @@ class CCScriptProcess(
                 com.intellij.execution.ui.ConsoleViewContentType.SYSTEM_OUTPUT)
         }
 
+        client.onDebugOutput = { _, output, source, line ->
+            val location = if (source.isNotEmpty() && line > 0) "[$source:$line] " else ""
+            ApplicationManager.getApplication().invokeLater {
+                if (!stopped.get() && !session.project.isDisposed) {
+                    session.consoleView?.print("$location$output\n",
+                        com.intellij.execution.ui.ConsoleViewContentType.NORMAL_OUTPUT)
+                }
+            }
+        }
+
         client.onStopped = { reason, _, _ ->
             client.sendRequestCallStack()
         }
@@ -786,7 +823,7 @@ class CCScriptProcess(
                 variableRequests.reset("Connection replaced", true)
                 consoleView?.print("Connected to Unreal CCScript debug server at $host:$port\n",
                     com.intellij.execution.ui.ConsoleViewContentType.SYSTEM_OUTPUT)
-                client.sendStartDebugging(2)
+                client.sendStartDebugging(3)
                 breakpointHandler.syncAllBreakpoints()
             },
             onRetry = { attempt ->
@@ -943,5 +980,10 @@ class CCScriptBreakpointType : XLineBreakpointType<CCScriptBreakpointProperties>
 
     override fun getDisplayText(p0: XLineBreakpoint<CCScriptBreakpointProperties>?): @Nls String =
         "CCScript breakpoint"
+
+    override fun getEditorsProvider(
+        breakpoint: XLineBreakpoint<CCScriptBreakpointProperties>,
+        project: Project,
+    ): XDebuggerEditorsProvider = CCScriptDebuggerEditorsProvider()
 
 }

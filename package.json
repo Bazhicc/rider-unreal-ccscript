@@ -684,6 +684,8 @@
         "vscode:prepublish": "npm --prefix extension run build -- --production && npm --prefix language-server run build -- --production",
         "package:vsix": "node tools/package-vsix.cjs",
         "compile": "npm run compile:extension && npm run compile:language-server",
+        "check:cli": "node language-server/dist/cli_check.js",
+        "dbg:cli": "node language-server/dist/cli_dbg.js",
         "compile:extension": "npm --prefix extension run build",
         "compile:language-server": "npm --prefix language-server run build",
         "watch": "npm-run-all -p watch:*",

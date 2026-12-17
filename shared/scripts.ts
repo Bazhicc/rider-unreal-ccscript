@@ -159,6 +159,46 @@ export function moduleName(roots: ScriptRoot[], file: string): string | undefine
     }
 }
 
+export function findProjectAncestor(startDir: string): string | undefined {
+    let dir = path.resolve(startDir);
+    while (true) {
+        if (descriptor(dir, '.uproject')) return dir;
+        const next = path.dirname(dir);
+        if (next === dir) return undefined;
+        dir = next;
+    }
+}
+
+export function findNativeApiSnapshot(folders: string[]): string | undefined {
+    const seen = new Set<string>();
+    const checkProject = (projectDir: string): string | undefined => {
+        const candidate = path.join(projectDir, 'Saved', 'CCScript', 'NativeApiSnapshot.json');
+        return fs.existsSync(candidate) ? candidate : undefined;
+    };
+    for (const folder of folders) {
+        const base = path.resolve(folder);
+        let dir = base;
+        while (true) {
+            if (!seen.has(dir)) {
+                seen.add(dir);
+                if (descriptor(dir, '.uproject')) {
+                    const hit = checkProject(dir);
+                    if (hit) return hit;
+                }
+            }
+            const next = path.dirname(dir);
+            if (next === dir) break;
+            dir = next;
+        }
+        const projects = entries(base).filter(d => d.isDirectory() && descriptor(path.join(base, d.name), '.uproject'));
+        if (projects.length === 1) {
+            const hit = checkProject(path.join(base, projects[0].name));
+            if (hit) return hit;
+        }
+    }
+    return undefined;
+}
+
 export function sourcePath(roots: ScriptRoot[], source: string, module: string): string {
     if (source.startsWith('::') || (path.isAbsolute(source) && source.endsWith(suffix) && fs.existsSync(source))) return source;
     for (const root of roots) {

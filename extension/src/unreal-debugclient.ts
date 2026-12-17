@@ -62,6 +62,12 @@ export enum MessageType
     ClearDataBreakpoints,
 
     StopPIE,
+
+    RequestRuntimeInspect,
+    RuntimeInspect,
+    RequestDebugControl,
+    DebugControlResult,
+    DebugOutput,
 }
 
 export class Message
@@ -231,6 +237,18 @@ export function connect(hostname: string, port : number)
             {
                 events.emit("DebugServerVersion", msg);
             }
+            else if (msg.type == MessageType.RuntimeInspect)
+            {
+                events.emit("RuntimeInspect", msg);
+            }
+            else if (msg.type == MessageType.DebugControlResult)
+            {
+                events.emit("DebugControlResult", msg);
+            }
+            else if (msg.type == MessageType.DebugOutput)
+            {
+                events.emit("DebugOutput", msg);
+            }
 		}
 	});
 
@@ -330,16 +348,28 @@ export function clearBreakpoints(pathname : string, moduleName : string)
     unreal.write(msg);
 }
 
-export function setBreakpoint(id : number, pathname : string, line : number, moduleName : string)
+export function setBreakpoint(
+    id : number,
+    pathname : string,
+    line : number,
+    moduleName : string,
+    condition : string = "",
+    hitCondition : string = "",
+    logMessage : string = "")
 {
     let head = Buffer.alloc(5);
     head.writeUInt32LE(1, 0);
     head.writeUInt8(MessageType.SetBreakpoint, 4);
 
-    let msg = Buffer.concat([
+    const parts = [
         head, writeString(pathname), writeInt(line), writeInt(id), writeString(moduleName)
-    ]);
+    ];
+    if (condition || hitCondition || logMessage)
+    {
+        parts.push(writeString(condition), writeString(hitCondition), writeString(logMessage));
+    }
 
+    let msg = Buffer.concat(parts);
     msg.writeUInt32LE(msg.length - 4, 0);
     unreal.write(msg);
 }

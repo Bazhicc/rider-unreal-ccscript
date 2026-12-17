@@ -129,4 +129,64 @@ class UnrealDebugProtocolTest {
         assertEquals("", message.readString())
         assertEquals(7, message.readInt())
     }
+
+    @Test fun sendsV3BreakpointAndDecodesDebugOutput() {
+        ServerSocket(0).use { server ->
+            server.soTimeout = 4000
+            val client = UnrealDebugClient("127.0.0.1", server.localPort)
+            val connected = CountDownLatch(1)
+            val gotOutput = CountDownLatch(1)
+            var captured: Triple<String, String, Int>? = null
+            client.onDebugOutput = { _, output, source, line ->
+                captured = Triple(output, source, line)
+                gotOutput.countDown()
+            }
+            try {
+                client.connectWithRetry(maxRetries = 1, onConnected = { connected.countDown() })
+                server.accept().use { socket ->
+                    socket.soTimeout = 4000
+                    assertTrue(connected.await(4, TimeUnit.SECONDS))
+                    client.sendSetBreakpoint(
+                        id = 7,
+                        path = "Script/角色.ccs",
+                        line = 25,
+                        moduleName = "角色",
+                        condition = "hp > 0",
+                        hitCondition = ">= 2",
+                        logMessage = "hp={hp}",
+                    )
+                    val input = DataInputStream(socket.getInputStream())
+                    val length = Integer.reverseBytes(input.readInt())
+                    val type = input.readUnsignedByte()
+                    assertEquals(MessageType.SetBreakpoint.id, type)
+                    val payload = ByteArray(length - 1)
+                    input.readFully(payload)
+                    val message = IncomingMessage(type, payload)
+                    assertEquals("Script/角色.ccs", message.readString())
+                    assertEquals(25, message.readInt())
+                    assertEquals(7, message.readInt())
+                    assertEquals("角色", message.readString())
+                    assertEquals("hp > 0", message.readString())
+                    assertEquals(">= 2", message.readString())
+                    assertEquals("hp={hp}", message.readString())
+                    assertFalse(message.hasMore())
+
+                    fun ueAscii(s: String): ByteArray {
+                        val b = (s + '\u0000').toByteArray(Charsets.US_ASCII)
+                        return ByteBuffer.allocate(4 + b.size).order(ByteOrder.LITTLE_ENDIAN).putInt(b.size).put(b).array()
+                    }
+                    val outBody = ueAscii("console") + ueAscii("tick log") + ueAscii("Script/Test.ccs") +
+                        ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(44).array()
+                    val frame = ByteBuffer.allocate(5 + outBody.size).order(ByteOrder.LITTLE_ENDIAN)
+                        .putInt(outBody.size).put(MessageType.DebugOutput.id.toByte()).put(outBody).array()
+                    socket.getOutputStream().write(frame)
+                    socket.getOutputStream().flush()
+                    assertTrue(gotOutput.await(4, TimeUnit.SECONDS))
+                    assertEquals(Triple("tick log", "Script/Test.ccs", 44), captured)
+                }
+            } finally {
+                client.disconnect()
+            }
+        }
+    }
 }

@@ -47,7 +47,12 @@ enum class MessageType(val id: Int) {
     ReplaceAssetDefinition(35),
     SetDataBreakpoints(36),
     ClearDataBreakpoints(37),
-    StopPIE(38);
+    StopPIE(38),
+    RequestRuntimeInspect(39),
+    RuntimeInspect(40),
+    RequestDebugControl(41),
+    DebugControlResult(42),
+    DebugOutput(43);
 
     companion object {
         fun fromId(id: Int): MessageType? = entries.find { it.id == id }
@@ -154,6 +159,7 @@ class UnrealDebugClient(val host: String = "127.0.0.1", val port: Int = 27099) {
     var onServerVersion: ((version: Int) -> Unit)? = null
     var onBreakFilters: ((filters: List<BreakFilter>) -> Unit)? = null
     var onEvaluate: ((name: String, value: String, type: String, hasMembers: Boolean) -> Unit)? = null
+    var onDebugOutput: ((category: String, output: String, source: String, line: Int) -> Unit)? = null
     var onClosed: (() -> Unit)? = null
     var onBreakpointAdjusted: ((id: Int, path: String, adjustedLine: Int) -> Unit)? = null
     var onMessageLog: ((direction: String, type: String) -> Unit)? = null
@@ -339,6 +345,13 @@ class UnrealDebugClient(val host: String = "127.0.0.1", val port: Int = 27099) {
                 onMessageLog?.invoke("<--", "SetBreakpoint id=$id path=$path line=$line")
                 onBreakpointAdjusted?.invoke(id, path, line)
             }
+            MessageType.DebugOutput -> {
+                val category = msg.readString()
+                val output = msg.readString()
+                val source = msg.readString()
+                val line = msg.readInt()
+                onDebugOutput?.invoke(category, output, source, line)
+            }
             else -> { /* ignore unknown/unhandled messages */ }
         }
     }
@@ -396,7 +409,7 @@ class UnrealDebugClient(val host: String = "127.0.0.1", val port: Int = 27099) {
 
     // ── Public send methods ───────────────────────────────────────────────────
 
-    fun sendStartDebugging(version: Int = 2) {
+    fun sendStartDebugging(version: Int = 3) {
         send(buildMessage(MessageType.StartDebugging, writeInt(version)))
     }
 
@@ -426,8 +439,19 @@ class UnrealDebugClient(val host: String = "127.0.0.1", val port: Int = 27099) {
         return send(buildMessage(MessageType.RequestEvaluate, payload))
     }
 
-    fun sendSetBreakpoint(id: Int, path: String, line: Int, moduleName: String) {
-        val payload = writeString(path) + writeInt(line) + writeInt(id) + writeString(moduleName)
+    fun sendSetBreakpoint(
+        id: Int,
+        path: String,
+        line: Int,
+        moduleName: String,
+        condition: String = "",
+        hitCondition: String = "",
+        logMessage: String = "",
+    ) {
+        var payload = writeString(path) + writeInt(line) + writeInt(id) + writeString(moduleName)
+        if (condition.isNotEmpty() || hitCondition.isNotEmpty() || logMessage.isNotEmpty()) {
+            payload += writeString(condition) + writeString(hitCondition) + writeString(logMessage)
+        }
         send(buildMessage(MessageType.SetBreakpoint, payload), "id=$id path=$path line=$line")
     }
 
