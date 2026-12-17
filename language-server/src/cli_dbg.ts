@@ -217,7 +217,10 @@ function usage(): void {
         '  ccscript-dbg status [--host <h>] [--port <p>] [--timeout <ms>] [--json]',
         '  ccscript-dbg inspect [filter] [--max <n>] [--host <h>] [--port <p>] [--timeout <ms>] [--json]',
         '  ccscript-dbg reload [--host <h>] [--port <p>] [--timeout <ms>] [--json]',
+        '  ccscript-dbg check [--file <path>]... [--force] [--all] [--no-warnings] [--host <h>] [--port <p>] [--timeout <ms>] [--json]',
         '  ccscript-dbg pie <start|stop> [--host <h>] [--port <p>] [--timeout <ms>] [--json]',
+        '  ccscript-dbg screenshot [outPath] [--out <path>] [--show-ui] [--wait-ms <ms>] [--host <h>] [--port <p>] [--timeout <ms>] [--json]',
+        '  ccscript-dbg key <keyName> [--mode <tap|down|up>] [--hold-ms <ms>] [--host <h>] [--port <p>] [--timeout <ms>] [--json]',
         '  ccscript-dbg break <file>:<line> [--condition <expr>] [--hit <expr>] [--log <msg>] [--eval <expr>]... [--locals] [--step <in|over|out>] [--pie-start] [--pie-stop] [--host <h>] [--port <p>] [--timeout <ms>] [--json]',
     ].join('\n'));
 }
@@ -271,6 +274,15 @@ async function main(): Promise<number> {
     let stepKind: 'in' | 'over' | 'out' | undefined;
     let pieStart = false;
     let pieStop = false;
+    let screenshotOut = '';
+    let showUI = false;
+    let waitMs = 5000;
+    let keyMode: 'tap' | 'down' | 'up' = 'tap';
+    let holdMs = 0;
+    const checkFiles: string[] = [];
+    let checkForce = false;
+    let checkAll = false;
+    let includeWarnings = true;
     const positional: string[] = [];
 
     for (let i = 1; i < argv.length; ++i) {
@@ -283,6 +295,17 @@ async function main(): Promise<number> {
         else if (arg === '--hit' && i + 1 < argv.length) hitCondition = argv[++i];
         else if (arg === '--log' && i + 1 < argv.length) logMessage = argv[++i];
         else if (arg === '--eval' && i + 1 < argv.length) evalExprs.push(argv[++i]);
+        else if (arg === '--out' && i + 1 < argv.length) screenshotOut = argv[++i];
+        else if (arg === '--show-ui') showUI = true;
+        else if (arg === '--wait-ms' && i + 1 < argv.length) waitMs = Number.parseInt(argv[++i], 10);
+        else if (arg === '--mode' && i + 1 < argv.length) {
+            const m = argv[++i];
+            if (m !== 'tap' && m !== 'down' && m !== 'up') {
+                console.error(`Invalid --mode value: ${m}`);
+                return 2;
+            }
+            keyMode = m;
+        } else if (arg === '--hold-ms' && i + 1 < argv.length) holdMs = Number.parseInt(argv[++i], 10);
         else if (arg === '--step' && i + 1 < argv.length) {
             const k = argv[++i];
             if (k !== 'in' && k !== 'over' && k !== 'out') {
@@ -293,6 +316,10 @@ async function main(): Promise<number> {
         } else if (arg === '--locals') captureLocals = true;
         else if (arg === '--pie-start') pieStart = true;
         else if (arg === '--pie-stop') pieStop = true;
+        else if (arg === '--file' && i + 1 < argv.length) checkFiles.push(argv[++i]);
+        else if (arg === '--force') checkForce = true;
+        else if (arg === '--all') checkAll = true;
+        else if (arg === '--no-warnings') includeWarnings = false;
         else if (arg === '--json') jsonMode = true;
         else if (!arg.startsWith('-')) positional.push(arg);
         else {
@@ -324,6 +351,56 @@ async function main(): Promise<number> {
             }
             const waitControl = client.waitFor(MessageType.DebugControlResult, timeoutMs);
             client.send(MessageType.RequestDebugControl, Buffer.concat([writeString(action), writeString('')]));
+            const reply = await waitControl;
+            const parsed = JSON.parse(reply.readString() || '{}');
+            emit(parsed);
+            return parsed.ok === false ? 1 : 0;
+        }
+
+        if (command === 'check') {
+            const payload = JSON.stringify({
+                files: [...checkFiles, ...positional].map(f => path.resolve(f)),
+                force: checkForce,
+                all: checkAll,
+                includeWarnings,
+            });
+            const waitControl = client.waitFor(MessageType.DebugControlResult, timeoutMs);
+            client.send(MessageType.RequestDebugControl, Buffer.concat([writeString('check'), writeString(payload)]));
+            const reply = await waitControl;
+            const parsed = JSON.parse(reply.readString() || '{}');
+            emit(parsed);
+            return parsed.ok === false ? 1 : 0;
+        }
+
+        if (command === 'screenshot') {
+            const targetOut = screenshotOut || positional[0] || '';
+            const payload = JSON.stringify({
+                path: targetOut ? path.resolve(targetOut).replace(/\\/g, '/') : '',
+                showUI,
+                waitMs,
+            });
+            const effectiveTimeout = Math.max(timeoutMs, waitMs + 3000);
+            const waitControl = client.waitFor(MessageType.DebugControlResult, effectiveTimeout);
+            client.send(MessageType.RequestDebugControl, Buffer.concat([writeString('screenshot'), writeString(payload)]));
+            const reply = await waitControl;
+            const parsed = JSON.parse(reply.readString() || '{}');
+            emit(parsed);
+            return parsed.ok === false ? 1 : 0;
+        }
+
+        if (command === 'key') {
+            const keyName = positional[0];
+            if (!keyName) {
+                console.error('Usage: ccscript-dbg key <keyName> [--mode <tap|down|up>] [--hold-ms <ms>] ...');
+                return 2;
+            }
+            const payload = JSON.stringify({
+                key: keyName,
+                mode: keyMode,
+                holdMs,
+            });
+            const waitControl = client.waitFor(MessageType.DebugControlResult, timeoutMs);
+            client.send(MessageType.RequestDebugControl, Buffer.concat([writeString('input_key'), writeString(payload)]));
             const reply = await waitControl;
             const parsed = JSON.parse(reply.readString() || '{}');
             emit(parsed);

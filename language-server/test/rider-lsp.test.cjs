@@ -1407,3 +1407,212 @@ test('Batch 2: cli_dbg status, inspect, reload, v3 conditional/logpoint break & 
         cleanupTempDir(folder);
     }
 });
+
+test('Compiler parity diagnostics: CCS1002 float32/float64, CCS2003 int division, CCS2004 double->float narrowing', () => {
+    const { execFileSync } = require('node:child_process');
+    const folder = mkdtempSync(join(tmpdir(), 'ccs-parity-'));
+    try {
+        const proj = join(folder, 'ParityProj');
+        const script = join(proj, 'Script');
+        mkdirSync(join(proj, 'Config'), { recursive: true });
+        mkdirSync(join(proj, 'Saved', 'CCScript'), { recursive: true });
+        mkdirSync(script, { recursive: true });
+        writeFileSync(join(proj, 'ParityProj.uproject'), JSON.stringify({ FileVersion: 3 }));
+        writeFileSync(join(proj, 'Config', 'DefaultEngine.ini'), '[Core]\n[/Script/CCScriptCode.CCScriptSettings]\nbScriptFloatIsFloat64=False\nbDeprecateDoubleType=False\n');
+        writeFileSync(join(proj, 'Saved', 'CCScript', 'NativeApiSnapshot.json'), JSON.stringify({
+            schemaVersion: 1,
+            project: 'ParityProj',
+            settings: { floatIsFloat64: false },
+            chunks: [{
+                FString: {
+                    isStruct: true,
+                    properties: {},
+                    methods: [],
+                },
+                Math: {
+                    isNamespace: true,
+                    properties: {},
+                    methods: [{
+                        name: 'IntegerDivisionTrunc',
+                        return: 'int',
+                        args: [{ name: 'Value', type: 'int' }, { name: 'DivideBy', type: 'int' }],
+                    }],
+                },
+            }],
+        }));
+
+        const badFile = join(script, 'ParityErrors.ccs');
+        writeFileSync(badFile, [
+            '// float64 float32 inside comment must be ignored',
+            'float NarrowReturn(double D)',
+            '{',
+            '    return D;',
+            '}',
+            'void RunTests()',
+            '{',
+            '    float64 LegacyD = 1.0;',
+            '    float32 LegacyF = 1.0f;',
+            '    int A = 10;',
+            '    int B = A / 3;',
+            '    A /= 2;',
+            '    double Src = 2.5;',
+            '    float NarrowInit = Src;',
+            '    float NarrowAssign = 0.0f;',
+            '    NarrowAssign = Src;',
+            '    FString IgnoreText = "float64 and float32 in string";',
+            '}',
+        ].join('\n'));
+
+        const cleanFile = join(script, 'ParityClean.ccs');
+        writeFileSync(cleanFile, [
+            'float CleanFunc(double D)',
+            '{',
+            '    float Lit = 0.0;',
+            '    float Explicit = float(D);',
+            '    float FloatDiv = float(10) / 3.0f;',
+            '    int SafeInt = Math::IntegerDivisionTrunc(10, 3);',
+            '    return float(D);',
+            '}',
+        ].join('\n'));
+
+        const cliJs = resolve(__dirname, '../dist/cli_check.js');
+
+        let badOut = '';
+        let badExit = 0;
+        try {
+            execFileSync(process.execPath, [cliJs, proj, '--file', badFile, '--json'], { encoding: 'utf8' });
+        } catch (err) {
+            badExit = err.status;
+            badOut = err.stdout || '';
+        }
+        assert.equal(badExit, 1, badOut);
+        const badJson = JSON.parse(badOut);
+        assert.equal(badJson.errorCount, 2, badOut);
+        const ccs1002 = badJson.diagnostics.filter(d => d.code === 'CCS1002');
+        assert.equal(ccs1002.length, 2, badOut);
+        assert.ok(ccs1002.some(d => d.line === 8 && d.message.includes("'double'")));
+        assert.ok(ccs1002.some(d => d.line === 9 && d.message.includes("'float'")));
+
+        const ccs2003 = badJson.diagnostics.filter(d => d.code === 'CCS2003');
+        assert.equal(ccs2003.length, 2, badOut);
+        assert.ok(ccs2003.some(d => d.line === 11));
+        assert.ok(ccs2003.some(d => d.line === 12));
+
+        const ccs2004 = badJson.diagnostics.filter(d => d.code === 'CCS2004');
+        assert.equal(ccs2004.length, 3, badOut);
+        assert.ok(ccs2004.some(d => d.line === 4));
+        assert.ok(ccs2004.some(d => d.line === 14));
+        assert.ok(ccs2004.some(d => d.line === 16));
+
+        const cleanOut = execFileSync(process.execPath, [cliJs, proj, '--file', cleanFile, '--json'], { encoding: 'utf8' });
+        const cleanJson = JSON.parse(cleanOut);
+        assert.equal(cleanJson.ok, true, cleanOut);
+        assert.equal(cleanJson.errorCount, 0, cleanOut);
+        assert.equal(cleanJson.warningCount, 0, cleanOut);
+    } finally {
+        cleanupTempDir(folder);
+    }
+});
+
+test('cli_dbg check sends RequestDebugControl("check") with options and maps ok to exit code', async () => {
+    const net = require('node:net');
+    const { execFile } = require('node:child_process');
+    const { promisify } = require('node:util');
+    const execFileAsync = promisify(execFile);
+    const cliDbgJs = resolve(__dirname, '../dist/cli_dbg.js');
+    const received = [];
+    let nextOk = true;
+
+    const readFString = (buf, offset) => {
+        const count = buf.readInt32LE(offset);
+        offset += 4;
+        if (count === 0) return { value: '', offset };
+        if (count > 0) {
+            let s = buf.toString('utf8', offset, offset + count);
+            if (s.endsWith('\0')) s = s.slice(0, -1);
+            return { value: s, offset: offset + count };
+        }
+        const byteCount = (-count) * 2;
+        let s = buf.toString('utf16le', offset, offset + byteCount);
+        if (s.endsWith('\0')) s = s.slice(0, -1);
+        return { value: s, offset: offset + byteCount };
+    };
+
+    const writeFString = (str) => {
+        if (!str) return Buffer.alloc(4);
+        const body = Buffer.from(str + '\0', 'utf8');
+        const out = Buffer.alloc(4 + body.length);
+        out.writeInt32LE(body.length, 0);
+        body.copy(out, 4);
+        return out;
+    };
+
+    const server = net.createServer((socket) => {
+        let pending = Buffer.alloc(0);
+        socket.on('data', (chunk) => {
+            pending = Buffer.concat([pending, chunk]);
+            while (pending.length >= 5) {
+                const msgLen = pending.readUInt32LE(0);
+                const msgType = pending.readUInt8(4);
+                const bodyLen = msgLen - 1;
+                if (bodyLen < 0 || bodyLen > pending.length - 5) break;
+                const body = pending.subarray(5, 5 + bodyLen);
+                pending = pending.subarray(5 + bodyLen);
+                if (msgType !== 41) continue;
+
+                const act = readFString(body, 0);
+                const pay = readFString(body, act.offset);
+                const parsedPayload = JSON.parse(pay.value || '{}');
+                received.push({ action: act.value, payload: parsedPayload });
+
+                const replyJson = JSON.stringify({
+                    ok: nextOk,
+                    action: 'check',
+                    compiledCleanly: nextOk,
+                    ranReload: true,
+                    reloadedFiles: 1,
+                    errorCount: nextOk ? 0 : 1,
+                    warningCount: 0,
+                    diagnostics: nextOk ? [] : [{ file: 'Foo.ccs', line: 10, column: 5, severity: 'error', message: 'Boom' }],
+                });
+                const replyBody = writeFString(replyJson);
+                const hdr = Buffer.alloc(5);
+                hdr.writeUInt32LE(replyBody.length, 0);
+                hdr.writeUInt8(42, 4);
+                socket.write(Buffer.concat([hdr, replyBody]));
+            }
+        });
+    });
+
+    await new Promise(resolveListen => server.listen(0, '127.0.0.1', resolveListen));
+    const port = server.address().port;
+    try {
+        const { stdout: okOut } = await execFileAsync(
+            process.execPath,
+            [cliDbgJs, 'check', '--port', String(port), '--file', 'Foo.ccs', '--force', '--all', '--no-warnings', '--json'],
+            { encoding: 'utf8' }
+        );
+        const okJson = JSON.parse(okOut);
+        assert.equal(okJson.ok, true, okOut);
+        assert.equal(received.length, 1);
+        assert.equal(received[0].action, 'check');
+        assert.equal(received[0].payload.force, true);
+        assert.equal(received[0].payload.all, true);
+        assert.equal(received[0].payload.includeWarnings, false);
+        assert.ok(Array.isArray(received[0].payload.files) && received[0].payload.files[0].endsWith('Foo.ccs'));
+
+        nextOk = false;
+        let failExit = 0;
+        let failOut = '';
+        try {
+            await execFileAsync(process.execPath, [cliDbgJs, 'check', '--port', String(port), '--json'], { encoding: 'utf8' });
+        } catch (err) {
+            failExit = err.code;
+            failOut = err.stdout || '';
+        }
+        assert.equal(failExit, 1, failOut);
+        assert.equal(JSON.parse(failOut).errorCount, 1);
+    } finally {
+        await new Promise(resolveClose => server.close(resolveClose));
+    }
+});

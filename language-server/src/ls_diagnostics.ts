@@ -85,6 +85,7 @@ export function CollectScriptModuleDiagnostics(scriptModule : scriptfiles.CCScri
     AddScopeDiagnostics(scriptModule.rootscope, diagnostics);
     VerifyDelegateBinds(scriptModule, diagnostics);
     AddNamingConventionDiagnostics(scriptModule, diagnostics);
+    AddCompilerParityDiagnostics(scriptModule, diagnostics);
 
     for (let diag of diagnostics)
     {
@@ -133,6 +134,9 @@ export function UpdateScriptModuleDiagnostics(scriptModule : scriptfiles.CCScrip
 
     // Add diagnostics for variables that don't confirm to the naming convention
     AddNamingConventionDiagnostics(scriptModule, diagnostics);
+
+    // Mirror engine compile errors and precision/truncation warnings offline
+    AddCompilerParityDiagnostics(scriptModule, diagnostics);
 
     // Update stored diagnostics
     let oldDiagnostics = ParseDiagnostics.get(scriptModule.uri);
@@ -862,4 +866,273 @@ function AddScopeNamingConventionDiagnostics(scope : scriptfiles.CCScriptScope, 
 
     for (let subscope of scope.scopes)
         AddScopeNamingConventionDiagnostics(subscope, diagnostics);
+}
+
+const INTEGER_PRIMITIVE_TYPES = new Set<string>([
+    'int', 'int8', 'int16', 'int32', 'int64',
+    'uint', 'uint8', 'uint16', 'uint32', 'uint64',
+    'long', 'short', 'char',
+]);
+
+function IsIntegerPrimitiveType(dbtype : typedb.DBType | null) : boolean
+{
+    if (!dbtype || !dbtype.isPrimitive)
+        return false;
+    return INTEGER_PRIMITIVE_TYPES.has(dbtype.name);
+}
+
+function IsFloat32TypeName(typename : string | null | undefined) : boolean
+{
+    if (!typename)
+        return false;
+    const clean = typedb.CleanTypeName(typename);
+    return typedb.ArePrimitiveTypesEquivalent(clean, 'float32');
+}
+
+function IsFloat64TypeName(typename : string | null | undefined) : boolean
+{
+    if (!typename)
+        return false;
+    const clean = typedb.CleanTypeName(typename);
+    return typedb.ArePrimitiveTypesEquivalent(clean, 'float64');
+}
+
+function IsConstantDoubleLiteral(node : any) : boolean
+{
+    if (!node)
+        return false;
+    if (node.type == node_types.ConstDouble)
+        return true;
+    if (node.type == node_types.UnaryOperation && node.children && node.children.length > 0)
+        return IsConstantDoubleLiteral(node.children[0]);
+    return false;
+}
+
+function GetEnclosingFunctionReturnType(scope : scriptfiles.CCScriptScope) : typedb.DBType | null
+{
+    let cur : scriptfiles.CCScriptScope = scope;
+    while (cur && !cur.dbfunc)
+        cur = cur.parentscope;
+    if (!cur || !cur.dbfunc || !cur.dbfunc.returnType)
+        return null;
+    const cleanRet = typedb.CleanTypeName(cur.dbfunc.returnType);
+    if (!cleanRet || cleanRet == 'void')
+        return null;
+    return typedb.LookupType(cur.getNamespace(), cleanRet) || typedb.GetTypeByName(cleanRet);
+}
+
+function IsWordCharCode(ch : number) : boolean
+{
+    return (ch >= 48 && ch <= 57) // 0-9
+        || (ch >= 65 && ch <= 90) // A-Z
+        || (ch >= 97 && ch <= 122) // a-z
+        || ch == 95; // _
+}
+
+function AddLegacyFloatTokenDiagnostics(scriptModule : scriptfiles.CCScriptModule, diagnostics : Array<Diagnostic>)
+{
+    const text = scriptModule.content;
+    if (!text)
+        return;
+
+    const len = text.length;
+    let i = 0;
+    while (i < len)
+    {
+        const ch = text.charCodeAt(i);
+        // Line comment //
+        if (ch == 47 && i + 1 < len && text.charCodeAt(i + 1) == 47)
+        {
+            i += 2;
+            while (i < len && text.charCodeAt(i) != 10)
+                ++i;
+            continue;
+        }
+        // Block comment /* ... */
+        if (ch == 47 && i + 1 < len && text.charCodeAt(i + 1) == 42)
+        {
+            const closeIdx = text.indexOf('*/', i + 2);
+            i = closeIdx >= 0 ? closeIdx + 2 : len;
+            continue;
+        }
+        // Raw string R"( ... )"
+        if (ch == 82 && i + 2 < len && text.charCodeAt(i + 1) == 34 && text.charCodeAt(i + 2) == 40
+            && (i == 0 || !IsWordCharCode(text.charCodeAt(i - 1))))
+        {
+            const closeIdx = text.indexOf(')"', i + 3);
+            i = closeIdx >= 0 ? closeIdx + 2 : len;
+            continue;
+        }
+        // Normal "..." or '...' literal
+        if (ch == 34 || ch == 39)
+        {
+            const quote = ch;
+            ++i;
+            while (i < len)
+            {
+                const c = text.charCodeAt(i);
+                if (c == 92) { i += 2; continue; } // backslash escape
+                ++i;
+                if (c == quote) break;
+            }
+            continue;
+        }
+
+        if (IsWordCharCode(ch))
+        {
+            const start = i;
+            while (i < len && IsWordCharCode(text.charCodeAt(i)))
+                ++i;
+            const tokenLen = i - start;
+            if (tokenLen == 7)
+            {
+                const word = text.slice(start, i);
+                if (word == 'float32' || word == 'float64')
+                {
+                    diagnostics.push(<Diagnostic> {
+                        severity: DiagnosticSeverity.Error,
+                        code: 'CCS1002',
+                        range: scriptModule.getRange(start, i),
+                        message: word == 'float32'
+                            ? "Use 'float' in place of 'float32' in script source"
+                            : "Use 'double' in place of 'float64' in script source",
+                        source: 'ccscript',
+                    });
+                }
+            }
+            continue;
+        }
+
+        ++i;
+    }
+}
+
+function AddCompilerParityDiagnostics(scriptModule : scriptfiles.CCScriptModule, diagnostics : Array<Diagnostic>)
+{
+    if (!scriptModule.rootscope)
+        return;
+
+    AddLegacyFloatTokenDiagnostics(scriptModule, diagnostics);
+
+    const seen = new Set<string>();
+    const pushWarning = (code : string, startOffset : number, endOffset : number, message : string) =>
+    {
+        if (startOffset < 0 || endOffset <= startOffset)
+            return;
+        const key = `${code}:${startOffset}:${endOffset}`;
+        if (seen.has(key))
+            return;
+        seen.add(key);
+        diagnostics.push(<Diagnostic> {
+            severity: DiagnosticSeverity.Warning,
+            code,
+            range: scriptModule.getRange(startOffset, endOffset),
+            message,
+            source: 'ccscript',
+        });
+    };
+
+    const walkAst = (scope : scriptfiles.CCScriptScope, baseOffset : number, node : any, returnType : typedb.DBType | null) =>
+    {
+        if (!node || typeof node != 'object')
+            return;
+
+        if ((node.type == node_types.BinaryOperation && node.operator == '/')
+            || (node.type == node_types.CompoundAssignment && node.operator == '/='))
+        {
+            if (node.children && node.children.length >= 2)
+            {
+                const leftType = scriptfiles.ResolveTypeFromExpression(scope, node.children[0]);
+                const rightType = scriptfiles.ResolveTypeFromExpression(scope, node.children[1]);
+                if (IsIntegerPrimitiveType(leftType) && IsIntegerPrimitiveType(rightType))
+                {
+                    pushWarning(
+                        'CCS2003',
+                        baseOffset + node.start,
+                        baseOffset + node.end,
+                        'Integer division causes precision loss due to truncation, convert the values to floats. If truncated integer division is really needed, explicitly use Math::IntegerDivisionTrunc() to avoid this warning'
+                    );
+                }
+            }
+        }
+        else if (node.type == node_types.Assignment && (!node.operator || node.operator == '='))
+        {
+            if (node.children && node.children.length >= 2)
+            {
+                const lhsType = scriptfiles.ResolveTypeFromExpression(scope, node.children[0]);
+                const rhsNode = node.children[1];
+                const rhsType = scriptfiles.ResolveTypeFromExpression(scope, rhsNode);
+                if (IsFloat32TypeName(lhsType?.name) && IsFloat64TypeName(rhsType?.name) && !IsConstantDoubleLiteral(rhsNode))
+                {
+                    pushWarning(
+                        'CCS2004',
+                        baseOffset + rhsNode.start,
+                        baseOffset + rhsNode.end,
+                        'Implicit conversion from float64 to float32 loses precision'
+                    );
+                }
+            }
+        }
+        else if (node.type == node_types.ReturnStatement && returnType && IsFloat32TypeName(returnType.name))
+        {
+            if (node.children && node.children.length >= 1)
+            {
+                const exprNode = node.children[0];
+                const exprType = scriptfiles.ResolveTypeFromExpression(scope, exprNode);
+                if (IsFloat64TypeName(exprType?.name) && !IsConstantDoubleLiteral(exprNode))
+                {
+                    pushWarning(
+                        'CCS2004',
+                        baseOffset + exprNode.start,
+                        baseOffset + exprNode.end,
+                        'Implicit conversion from float64 to float32 loses precision'
+                    );
+                }
+            }
+        }
+
+        if (Array.isArray(node.children))
+        {
+            for (const child of node.children)
+                walkAst(scope, baseOffset, child, returnType);
+        }
+    };
+
+    const walkScope = (scope : scriptfiles.CCScriptScope) =>
+    {
+        const returnType = GetEnclosingFunctionReturnType(scope);
+
+        for (const asvar of scope.variables)
+        {
+            if (!asvar.node_expression || asvar.start_offset_expression < 0)
+                continue;
+            const stmtOffset = asvar.start_offset_expression - asvar.node_expression.start;
+            walkAst(scope, stmtOffset, asvar.node_expression, returnType);
+
+            if (!asvar.isAuto && IsFloat32TypeName(asvar.typename))
+            {
+                const rhsType = scriptfiles.ResolveTypeFromExpression(scope, asvar.node_expression);
+                if (IsFloat64TypeName(rhsType?.name) && !IsConstantDoubleLiteral(asvar.node_expression))
+                {
+                    pushWarning(
+                        'CCS2004',
+                        asvar.start_offset_expression,
+                        asvar.start_offset_expression + (asvar.node_expression.end - asvar.node_expression.start),
+                        'Implicit conversion from float64 to float32 loses precision'
+                    );
+                }
+            }
+        }
+
+        for (const statement of scope.statements)
+        {
+            if (statement && statement.ast)
+                walkAst(scope, statement.start_offset, statement.ast, returnType);
+        }
+
+        for (const subscope of scope.scopes)
+            walkScope(subscope);
+    };
+
+    walkScope(scriptModule.rootscope);
 }
